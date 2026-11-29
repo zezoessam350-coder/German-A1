@@ -1,9 +1,9 @@
 /* يخزّن الموقع على الجهاز عشان يشتغل من غير إنترنت. لو غيّرت index.html، غيّر رقم النسخة هنا. */
-const VERSION='v3';
+const VERSION='v4';
 const CACHE='de-a1-'+VERSION;
 const FONTS='de-a1-fonts';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!==FONTS).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 function swr(req,name){
   return caches.open(name).then(c=>c.match(req,{ignoreSearch:true}).then(hit=>{

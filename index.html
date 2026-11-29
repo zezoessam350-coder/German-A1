@@ -175,6 +175,7 @@ const $=s=>document.querySelector(s);
 const LISTS=D.lists,GROUPS=D.groups,PL=D.pl,SYL=D.syl;
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const store={get(k,d){try{const v=localStorage.getItem('gq_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gq_'+k,JSON.stringify(v))}catch(e){}}};
+const frac=(a,b,sep)=>'<bdi dir="ltr">'+a+(sep===undefined?' / ':sep)+b+'</bdi>';
 const part=a=>{const m=a.match(/^(der|die|das) (.+)$/);return m?{art:m[1],w:m[2]}:{art:null,w:a}};
 const L='A-Za-zÄÖÜäöüß';
 
@@ -407,7 +408,7 @@ function examNext(){E.i++;E.i>=E.q.length?examEnd():examQ()}
 function examEnd(){
   const n=E.q.length,prog=store.get('prog',{});
   if(LISTS[E.id]&&E.q.length===E.l.words.length){const p=prog[E.id]||{};p.tries=(p.tries||0)+1;p.best=Math.max(p.best||0,E.score);prog[E.id]=p;store.set('prog',prog)}
-  app.innerHTML=topbar('النتيجة',E.l.de,E.back)+`<div class="q"><p class="score">${E.score} / ${n}</p>
+  app.innerHTML=topbar('النتيجة',E.l.de,E.back)+`<div class="q"><p class="score">${frac(E.score,n)}</p>
   <p style="color:var(--muted)">${E.score===n?'ممتاز! كتبت كل الكلمات صح.':E.wrong.length===1?'غلطة واحدة بس.':'راجع الكلمات دي وجرّب تاني.'}</p>
   <ul class="miss">${E.wrong.map(w=>`<li><span>${esc(w.m)}</span><span class="de"><b>${esc(w.a)}</b><span class="you">${esc(w.you)}</span></span></li>`).join('')}</ul>
   <div class="row"><button class="btn" data-act="again">امتحان جديد</button>${E.wrong.length?'<button class="btn ghost" data-act="redo">غلطاتي بس</button>':''}</div>
@@ -462,7 +463,7 @@ function listGrid(prefix,title,sub,back){
   GROUPS.forEach(([g,ids])=>{
     h+=`<div class="grp">${g}</div><div class="grid">`+ids.map(id=>LISTS[id]).map(l=>{
       const p=prog[l.id];
-      return `<button class="lc" data-go="${prefix}-${l.id}"><b>${esc(l.ar)}</b><span class="g">${esc(l.de)}</span><span class="meta"><span>${l.words.length} كلمة</span>${p&&p.best!=null?`<span class="pill ok">${p.best}/${l.words.length}</span>`:(p&&p.rev?'<span class="pill">راجعتها</span>':'')}</span></button>`;
+      return `<button class="lc" data-go="${prefix}-${l.id}"><b>${esc(l.ar)}</b><span class="g">${esc(l.de)}</span><span class="meta"><span>${l.words.length} كلمة</span>${p&&p.best!=null?`<span class="pill ok">${frac(p.best,l.words.length,'/')}</span>`:(p&&p.rev?'<span class="pill">راجعتها</span>':'')}</span></button>`;
     }).join('')+'</div>';
   });
   app.innerHTML=h;
@@ -504,14 +505,14 @@ function statsView(){
   const bar=(a,b)=>`<div class="bar" style="margin:6px 0"><i style="width:${b?a/b*100:0}%"></i></div>`;
   app.innerHTML=`<div class="hero"><h2>الإحصاءات</h2><p>تقدّمك في المفردات</p></div>
   <div class="q" style="margin-top:12px"><b>كلمات كتبتها صح في الامتحانات</b><div class="score" style="font-size:2.2rem">${kn} <span style="font-size:1rem;color:var(--muted)">من ${ALL.length}</span></div>${bar(kn,ALL.length)}</div>
-  <div class="tg" style="margin-top:12px"><div class="tile"><div><b>قوايم امتحنتها</b></div><span class="em" style="font-size:1.6rem">${exams} / ${Object.keys(LISTS).length}</span></div><div class="tile"><div><b>قوايم راجعتها</b></div><span class="em" style="font-size:1.6rem">${revs} / ${Object.keys(LISTS).length}</span></div></div>
-  <div class="grp">أفضل نتيجة لكل قايمة</div>`+Object.values(LISTS).map(l=>{const p=prog[l.id]||{};return `<div class="srow"><div style="flex:1"><b>${esc(l.ar)}</b>${bar(p.best||0,l.words.length)}</div><span class="pill ${p.best===l.words.length?'ok':''}">${p.best!=null?p.best+'/'+l.words.length:'—'}</span></div>`}).join('');
+  <div class="tg" style="margin-top:12px"><div class="tile"><div><b>قوايم امتحنتها</b></div><span class="em" style="font-size:1.6rem">${frac(exams,Object.keys(LISTS).length)}</span></div><div class="tile"><div><b>قوايم راجعتها</b></div><span class="em" style="font-size:1.6rem">${frac(revs,Object.keys(LISTS).length)}</span></div></div>
+  <div class="grp">أفضل نتيجة لكل قايمة</div>`+Object.values(LISTS).map(l=>{const p=prog[l.id]||{};return `<div class="srow"><div style="flex:1"><b>${esc(l.ar)}</b>${bar(p.best||0,l.words.length)}</div><span class="pill ${p.best===l.words.length?'ok':''}">${p.best!=null?frac(p.best,l.words.length,'/'):'—'}</span></div>`}).join('');
 }
 function meView(){
   const th=store.get('theme','light');
   app.innerHTML=`<div class="hero"><h2>ملفي</h2></div>
   <div class="q"><label for="nm"><b>اسمك</b></label><input id="nm" class="search" style="margin:8px 0 0" value="${esc(store.get('name',''))}" placeholder="اختياري، بيظهر في الرئيسية"></div>
-  <div class="q" style="margin-top:12px"><b>الشكل</b><div class="row" style="margin-top:10px"><button class="btn ${th==='light'?'':'ghost'}" data-theme="light">☀️ فاتح</button><button class="btn ${th==='dark'?'':'ghost'}" data-theme="dark">🌙 غامق</button></div></div>
+  <div class="q" style="margin-top:12px"><b>الشكل</b><div class="row" style="margin-top:10px"><button class="btn ${th==='light'?'':'ghost'}" data-settheme="light">☀️ فاتح</button><button class="btn ${th==='dark'?'':'ghost'}" data-settheme="dark">🌙 غامق</button></div></div>
   <div class="q" style="margin-top:12px"><b>الصوت</b><p class="legend" style="margin:4px 0 10px">اختار صوت النطق وجرّبه.</p><button class="btn ghost block" data-act="settings">🔊 إعدادات الصوت</button></div>
   <div class="q" style="margin-top:12px"><b>البيانات</b><p class="legend" style="margin:4px 0 10px">النتايج والمفضلة محفوظة على جهازك بس.</p><button class="btn ghost block" data-act="reset">مسح كل التقدّم</button></div>
   <p class="legend">المفردات مأخوذة من قوايم LanGeek لمستوى A1 (الكلمات فقط). الترجمة وجمل الأمثلة والتصريفات من إعداد Claude. للاستخدام الشخصي.</p>`;
@@ -556,7 +557,7 @@ function listenQ(){
   $('#go').addEventListener('click',act);inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();act()}});
 }
 function listenEnd(){
-  app.innerHTML=topbar('نتيجة الاستماع','Hören','home')+`<div class="q"><p class="score">${LQ.score} / ${LQ.q.length}</p><div class="row"><button class="btn" data-act="listen-again">جولة جديدة</button><button class="btn ghost" data-go="home">الرئيسية</button></div></div>`;
+  app.innerHTML=topbar('نتيجة الاستماع','Hören','home')+`<div class="q"><p class="score">${frac(LQ.score,LQ.q.length)}</p><div class="row"><button class="btn" data-act="listen-again">جولة جديدة</button><button class="btn ghost" data-go="home">الرئيسية</button></div></div>`;
 }
 /* ---- قراءة: اختار الترجمة ---- */
 let RQ=null;
@@ -584,7 +585,7 @@ function readPick(k){
   $('#fb').innerHTML=`<div class="fb ${ok?'ok':'no'}">${ok?'صح!':'مش دي. الترجمة الصح مظللة بالأخضر.'}</div>`;$('#nx').hidden=false;$('#nx').focus();
 }
 function readEnd(){
-  app.innerHTML=topbar('نتيجة القراءة','Lesen','home')+`<div class="q"><p class="score">${RQ.score} / ${RQ.q.length}</p><div class="row"><button class="btn" data-act="read-again">جولة جديدة</button><button class="btn ghost" data-go="home">الرئيسية</button></div></div>`;
+  app.innerHTML=topbar('نتيجة القراءة','Lesen','home')+`<div class="q"><p class="score">${frac(RQ.score,RQ.q.length)}</p><div class="row"><button class="btn" data-act="read-again">جولة جديدة</button><button class="btn ghost" data-go="home">الرئيسية</button></div></div>`;
 }
 /* ---- التنقل السفلي والتوجيه ---- */
 const NAV=[['home','🏠','الرئيسية'],['dict','📖','القاموس'],['stats','📊','الإحصاءات'],['me','👤','ملفي']];
@@ -621,13 +622,13 @@ function route(){
 window.addEventListener('hashchange',route);
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'){$('#sheet').hidden=true;stopSpeech()}});
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-go],[data-say],[data-word],[data-act],[data-key],[data-fav],[data-theme],[data-opt]');if(!t)return;
+  const t=e.target.closest('[data-go],[data-say],[data-word],[data-act],[data-key],[data-fav],[data-settheme],[data-opt]');if(!t||!t.closest('#app,#nav,#sheet'))return;
   if(t.dataset.go){setHash(t.dataset.go);return}
   if(t.dataset.say){speak(t.dataset.say,parseFloat(t.dataset.rate)||.9);return}
   if(t.dataset.word){speakWord(t.dataset.word);return}
   if(t.dataset.opt!==undefined){readPick(parseInt(t.dataset.opt,10));return}
   if(t.dataset.fav){const f=favs(),k=t.dataset.fav;if(f[k])delete f[k];else f[k]=1;store.set('favs',f);t.textContent=f[k]?'★':'☆';t.classList.toggle('on',!!f[k]);return}
-  if(t.dataset.theme){store.set('theme',t.dataset.theme);applyTheme();meView();return}
+  if(t.dataset.settheme){store.set('theme',t.dataset.settheme);applyTheme();meView();return}
   if(t.dataset.key){const i=$('#inp');if(!i||i.disabled)return;const s=i.selectionStart,en=i.selectionEnd;i.value=i.value.slice(0,s)+t.dataset.key+i.value.slice(en);i.focus();i.setSelectionRange(s+1,s+1);return}
   const a=t.dataset.act;
   if(a==='settings')settings();
@@ -642,7 +643,16 @@ route();
 
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){
+  var had=!!navigator.serviceWorker.controller,done=false;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(!had){had=true;return}
+    if(done)return;done=true;
+    if(/^#(exam|listen|read)/.test(location.hash))window.addEventListener('hashchange',function(){location.reload()},{once:true});
+    else location.reload();
+  });
+  navigator.serviceWorker.register('./sw.js').catch(function(){});
+})}
 </script>
 </body>
 </html>
