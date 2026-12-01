@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="theme-color" content="#000000">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -162,6 +162,30 @@ body{font-family:"Cairo",system-ui,sans-serif}
 .btn.ghost{border:2px solid var(--bd);color:var(--ink)}
 .spk.on,.spk.fav.on{background:var(--gold);border-color:#000;color:#000}
 .opt{border-color:var(--bd)}
+.scene{background:#000;color:#fff;border-radius:22px;padding:22px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;margin:6px 0 14px}
+.scene span{font-size:3.2rem;line-height:1}.scene b{font-size:1.3rem}.scene small{color:#bdb7a8}
+.ctl{background:var(--card);border:2px solid var(--bd);border-radius:20px;padding:14px;display:grid;gap:12px}
+.ctl2{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.ctl2 label{display:flex;gap:6px;align-items:center;font-size:.9rem}
+.ctl2 select{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.tg{flex:1;border:2px solid var(--bd);background:var(--card);border-radius:14px;padding:10px;font-weight:700;color:var(--ink)}.tg.on{background:var(--gold);color:#000;border-color:#000}
+.ln{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:start;padding:12px;border-bottom:1px solid var(--line);border-radius:12px}
+.ln.on{background:var(--brand-l);outline:2px solid var(--gold)}
+.ln .sp{font-weight:800;font-size:.85rem;border-radius:99px;padding:0 10px;background:#000;color:#fff;white-space:nowrap}.ln .sp.f{background:var(--red)}
+.ln .tx{direction:ltr;text-align:left;font-family:"Poppins",system-ui,sans-serif}.ln .ar-t{grid-column:2;color:var(--muted);font-size:.92rem}.noar .ar-t{display:none}
+#tr{margin-top:12px;background:var(--card);border:2px solid var(--bd);border-radius:20px;padding:6px}
+.qq{margin:14px 0}.qt2{font-weight:700;margin-bottom:8px;direction:ltr;text-align:left;font-family:"Poppins",system-ui,sans-serif}.blank{border-bottom:3px solid var(--red);padding:0 14px}
+.qq .opt{direction:ltr;text-align:left;font-family:"Poppins",system-ui,sans-serif}
+.opt.sel{border-color:var(--ink);background:var(--brand-l)}
+.xh{display:flex;align-items:center;gap:10px;margin:10px 0 6px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;padding:4px 0}
+.xp{flex:1}.xp small{color:var(--muted);font-size:.8rem}
+.xq{padding:14px}.xq .mean{font-size:1.45rem;margin:2px 0}.xq .how{font-size:.8rem}.xq .blank{margin:6px 0 10px;font-size:.9rem}
+.arow{display:flex;gap:8px;direction:ltr}.arow .inp{flex:1;min-width:0;padding:10px 12px;font-size:1.15rem}.arow .btn{flex:0 0 auto;padding:0 16px;white-space:nowrap}
+.boxes{display:flex;flex-wrap:wrap;gap:6px;direction:ltr;margin:10px 0}
+.bx{width:34px;height:42px;border:2px solid var(--bd);border-radius:10px;display:grid;place-items:center;font-family:"Poppins",system-ui,sans-serif;font-weight:700;font-size:1.2rem;background:var(--card)}.bx.f{background:var(--brand-l)}
+.gap{width:14px}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;direction:ltr;margin:8px 0}
+.tile2{min-width:42px;height:46px;border:2px solid var(--bd);border-radius:12px;background:var(--gold);color:#000;font-family:"Poppins",system-ui,sans-serif;font-weight:700;font-size:1.2rem}.tile2.used{opacity:.25}
+.xk{display:flex;gap:6px;margin-inline-start:auto;direction:ltr}.xk button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:2px 10px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -175,7 +199,6 @@ const $=s=>document.querySelector(s);
 const LISTS=D.lists,GROUPS=D.groups,PL=D.pl,SYL=D.syl;
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const store={get(k,d){try{const v=localStorage.getItem('gq_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gq_'+k,JSON.stringify(v))}catch(e){}}};
-const frac=(a,b,sep)=>'<bdi dir="ltr">'+a+(sep===undefined?' / ':sep)+b+'</bdi>';
 const part=a=>{const m=a.match(/^(der|die|das) (.+)$/);return m?{art:m[1],w:m[2]}:{art:null,w:a}};
 const L='A-Za-zÄÖÜäöüß';
 
@@ -366,25 +389,45 @@ function examView(id,words){
   E={id,l,q:shuffle(words||l.words),i:0,score:0,wrong:[],checked:false,back:LISTS[id]?'list-'+id:l.back};
   examQ();
 }
+const LET=/[A-Za-zÄÖÜäöüß]/;
+const ansPat=a=>a.split('').filter(c=>LET.test(c)||c===' ');
+function compose(letters,pat){let o='',k=0;for(const c of pat){if(k>=letters.length)break;if(c===' ')o+=' ';else o+=letters[k++]}return o}
+function renderBoxes(){
+  const pat=ansPat(E.q[E.i].a),tl=$('#inp').value.split('').filter(c=>LET.test(c));let k=0;
+  $('#boxes').innerHTML=pat.map(c=>c===' '?'<span class="gap"></span>':`<span class="bx ${tl[k]?'f':''}">${esc(tl[k++]||'')}</span>`).join('');
+}
+function buildTiles(){
+  const ls=ansPat(E.q[E.i].a).filter(c=>c!==' ');
+  E.tiles=shuffle(ls).map(ch=>({ch}));E.used=[];
+  $('#tiles').innerHTML=E.tiles.map((x,i)=>`<button class="tile2" type="button" data-tile="${i}">${esc(x.ch)}</button>`).join('')+'<button class="tile2" type="button" data-tile="back" aria-label="مسح حرف">⌫</button>';
+}
+function tileClick(k){
+  if(E.checked)return;
+  if(k==='back')E.used.pop();
+  else{k=parseInt(k,10);if(E.used.includes(k))return;E.used.push(k)}
+  $('#inp').value=compose(E.used.map(i=>E.tiles[i].ch),ansPat(E.q[E.i].a));
+  document.querySelectorAll('.tile2').forEach(b=>b.classList.toggle('used',E.used.includes(parseInt(b.dataset.tile,10))));
+  renderBoxes();
+}
 function examQ(){
   const w=E.q[E.i],hasArt=!!part(w.a).art,verb=VERBSET.has(w.a);
-  const how=hasArt?'اكتب الاسم مع الأداة (der / die / das)':verb?'اكتب الفعل بصيغة المصدر (Infinitiv)':'اكتب الكلمة بالألماني';
-  E.checked=false;
-  app.innerHTML=topbar('امتحان: '+esc(E.l.ar),E.l.de,E.back)+`
-  <div class="bar"><i style="width:${E.i/E.q.length*100}%"></i></div>
-  <div class="row" style="justify-content:space-between;color:var(--muted);font-size:.9rem"><span>سؤال ${E.i+1} من ${E.q.length}</span><span>الصح: ${E.score}</span></div>
-  <div class="q" style="margin-top:8px"><div class="how">${how}</div><div class="mean">${esc(w.m)}</div>
-  ${w.ex?`<div class="blank">${blankEx(w)}</div>`:'<div style="height:10px"></div>'}
-  <input id="inp" class="inp" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${hasArt?'z. B. die Stadt':'z. B. kochen'}" aria-label="الإجابة">
-  <div class="keys">${['ä','ö','ü','ß'].map(c=>`<button data-key="${c}" type="button">${c}</button>`).join('')}</div>
-  <div class="row"><button class="btn ghost" id="hintb" type="button" style="flex:0 0 auto">تلميح</button><button class="btn" id="go" type="button">اتأكد</button></div>
+  const how=hasArt?'اكتب الاسم مع الأداة (der / die / das)':verb?'اكتب الفعل (Infinitiv)':'اكتب الكلمة بالألماني';
+  E.checked=false;E.hint=0;E.used=[];
+  app.innerHTML=`<div class="xh"><button class="ib" data-go="${E.back}" aria-label="رجوع">→</button><div class="xp"><div class="bar" style="margin:0"><i style="width:${E.i/E.q.length*100}%"></i></div><small>${E.i+1} / ${E.q.length} · الصح: ${E.score}</small></div></div>
+  <div class="q xq"><div class="how">${how}</div><div class="mean">${esc(w.m)}</div>
+  ${w.ex?`<div class="blank">${blankEx(w)}</div>`:''}
+  <div class="arow"><input id="inp" class="inp" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${hasArt?'z. B. die Stadt':'z. B. kochen'}" aria-label="الإجابة"><button class="btn" id="go" type="button">اتأكد</button></div>
+  <div id="boxes" class="boxes" hidden></div><div id="tiles" class="tiles" hidden></div>
+  <div class="row" style="margin-top:8px;align-items:center;gap:8px"><button class="spk" id="hintb" type="button">💡 تلميح</button><span class="xk">${['ä','ö','ü','ß'].map(c=>`<button data-key="${c}" type="button">${c}</button>`).join('')}</span></div>
   <div id="fb"></div></div>`;
   const inp=$('#inp');inp.focus();
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();E.checked?examNext():examCheck()}});
+  inp.addEventListener('input',()=>{if(E.hint>=1&&!$('#boxes').hidden)renderBoxes()});
   $('#go').addEventListener('click',()=>E.checked?examNext():examCheck());
   $('#hintb').addEventListener('click',()=>{
-    const s=w.a.split(' ').map((p,k)=>(hasArt&&k===0)?p:p[0]+p.slice(1).replace(/./g,'_')).join(' ');
-    $('#fb').innerHTML=`<div class="fb hint">الشكل: <span class="ans">${esc(s)}</span></div>`;
+    if(E.checked)return;E.hint++;
+    if(E.hint===1){$('#boxes').hidden=false;renderBoxes();$('#hintb').textContent='🔤 حروف مخلوطة'}
+    else{buildTiles();$('#tiles').hidden=false;$('#hintb').hidden=true;inp.value='';renderBoxes();inp.blur()}
   });
 }
 function examCheck(){
@@ -394,21 +437,23 @@ function examCheck(){
   let ok=got===full,note='';
   if(!ok&&VERBSET.has(w.a)&&got===full.replace(/^sich /,'')){ok=true;note='الفعل ده انعكاسي، فالأصح: '+w.a}
   const ex=w.ex?`<div class="ex" style="margin-top:8px"><div class="g">${markEx(w)}</div><div class="a">${esc(w.exAr)}</div></div>`:'';
+  const say=`<button class="spk" data-word="${esc(w.a)}" style="margin-top:8px">🔊 نطق</button>`;
   let h;
-  if(ok){E.score++;{const kn=store.get('known',{});kn[w.a+'|'+w.m]=1;store.set('known',kn)}h=`<div class="fb ok">صح! <span class="ans">${esc(w.a)}</span>${note?`<div style="font-weight:400">${esc(note)}</div>`:''}${ex}</div>`}
+  if(ok){E.score++;{const kn=store.get('known',{});kn[w.a+'|'+w.m]=1;store.set('known',kn)}h=`<div class="fb ok">صح! <span class="ans">${esc(w.a)}</span>${note?`<div style="font-weight:400">${esc(note)}</div>`:''}${ex}${say}</div>`}
   else{
     const half=part(w.a).art&&(got===bare||got.split(' ').slice(1).join(' ')===bare);
     E.wrong.push(Object.assign({},w,{you:val.trim()}));
-    h=`<div class="fb no">${half?'الكلمة صح بس الأداة ناقصة أو غلط.':'مش مظبوطة.'} الصح: <span class="ans">${esc(w.a)}</span>${ex}</div>`;
+    h=`<div class="fb no">${half?'الكلمة صح بس الأداة ناقصة أو غلط.':'مش مظبوطة.'} الصح: <span class="ans">${esc(w.a)}</span>${ex}${say}</div>`;
   }
-  $('#fb').innerHTML=h;E.checked=true;$('#inp').disabled=true;$('#hintb').hidden=true;
-  $('#go').textContent=E.i===E.q.length-1?'شوف النتيجة':'التالي';$('#go').focus();
+  $('#fb').innerHTML=h;E.checked=true;$('#inp').disabled=true;$('#hintb').hidden=true;$('#tiles').hidden=true;
+  $('#go').textContent=E.i===E.q.length-1?'النتيجة':'التالي';
+  const g=$('#go');g.focus();if(g.scrollIntoView)g.scrollIntoView({block:'nearest'});
 }
 function examNext(){E.i++;E.i>=E.q.length?examEnd():examQ()}
 function examEnd(){
   const n=E.q.length,prog=store.get('prog',{});
   if(LISTS[E.id]&&E.q.length===E.l.words.length){const p=prog[E.id]||{};p.tries=(p.tries||0)+1;p.best=Math.max(p.best||0,E.score);prog[E.id]=p;store.set('prog',prog)}
-  app.innerHTML=topbar('النتيجة',E.l.de,E.back)+`<div class="q"><p class="score">${frac(E.score,n)}</p>
+  app.innerHTML=topbar('النتيجة',E.l.de,E.back)+`<div class="q"><p class="score">${E.score} / ${n}</p>
   <p style="color:var(--muted)">${E.score===n?'ممتاز! كتبت كل الكلمات صح.':E.wrong.length===1?'غلطة واحدة بس.':'راجع الكلمات دي وجرّب تاني.'}</p>
   <ul class="miss">${E.wrong.map(w=>`<li><span>${esc(w.m)}</span><span class="de"><b>${esc(w.a)}</b><span class="you">${esc(w.you)}</span></span></li>`).join('')}</ul>
   <div class="row"><button class="btn" data-act="again">امتحان جديد</button>${E.wrong.length?'<button class="btn ghost" data-act="redo">غلطاتي بس</button>':''}</div>
@@ -463,7 +508,7 @@ function listGrid(prefix,title,sub,back){
   GROUPS.forEach(([g,ids])=>{
     h+=`<div class="grp">${g}</div><div class="grid">`+ids.map(id=>LISTS[id]).map(l=>{
       const p=prog[l.id];
-      return `<button class="lc" data-go="${prefix}-${l.id}"><b>${esc(l.ar)}</b><span class="g">${esc(l.de)}</span><span class="meta"><span>${l.words.length} كلمة</span>${p&&p.best!=null?`<span class="pill ok">${frac(p.best,l.words.length,'/')}</span>`:(p&&p.rev?'<span class="pill">راجعتها</span>':'')}</span></button>`;
+      return `<button class="lc" data-go="${prefix}-${l.id}"><b>${esc(l.ar)}</b><span class="g">${esc(l.de)}</span><span class="meta"><span>${l.words.length} كلمة</span>${p&&p.best!=null?`<span class="pill ok">${p.best}/${l.words.length}</span>`:(p&&p.rev?'<span class="pill">راجعتها</span>':'')}</span></button>`;
     }).join('')+'</div>';
   });
   app.innerHTML=h;
@@ -505,14 +550,14 @@ function statsView(){
   const bar=(a,b)=>`<div class="bar" style="margin:6px 0"><i style="width:${b?a/b*100:0}%"></i></div>`;
   app.innerHTML=`<div class="hero"><h2>الإحصاءات</h2><p>تقدّمك في المفردات</p></div>
   <div class="q" style="margin-top:12px"><b>كلمات كتبتها صح في الامتحانات</b><div class="score" style="font-size:2.2rem">${kn} <span style="font-size:1rem;color:var(--muted)">من ${ALL.length}</span></div>${bar(kn,ALL.length)}</div>
-  <div class="tg" style="margin-top:12px"><div class="tile"><div><b>قوايم امتحنتها</b></div><span class="em" style="font-size:1.6rem">${frac(exams,Object.keys(LISTS).length)}</span></div><div class="tile"><div><b>قوايم راجعتها</b></div><span class="em" style="font-size:1.6rem">${frac(revs,Object.keys(LISTS).length)}</span></div></div>
-  <div class="grp">أفضل نتيجة لكل قايمة</div>`+Object.values(LISTS).map(l=>{const p=prog[l.id]||{};return `<div class="srow"><div style="flex:1"><b>${esc(l.ar)}</b>${bar(p.best||0,l.words.length)}</div><span class="pill ${p.best===l.words.length?'ok':''}">${p.best!=null?frac(p.best,l.words.length,'/'):'—'}</span></div>`}).join('');
+  <div class="tg" style="margin-top:12px"><div class="tile"><div><b>قوايم امتحنتها</b></div><span class="em" style="font-size:1.6rem">${exams} / ${Object.keys(LISTS).length}</span></div><div class="tile"><div><b>قوايم راجعتها</b></div><span class="em" style="font-size:1.6rem">${revs} / ${Object.keys(LISTS).length}</span></div></div>
+  <div class="grp">أفضل نتيجة لكل قايمة</div>`+Object.values(LISTS).map(l=>{const p=prog[l.id]||{};return `<div class="srow"><div style="flex:1"><b>${esc(l.ar)}</b>${bar(p.best||0,l.words.length)}</div><span class="pill ${p.best===l.words.length?'ok':''}">${p.best!=null?p.best+'/'+l.words.length:'—'}</span></div>`}).join('');
 }
 function meView(){
   const th=store.get('theme','light');
   app.innerHTML=`<div class="hero"><h2>ملفي</h2></div>
   <div class="q"><label for="nm"><b>اسمك</b></label><input id="nm" class="search" style="margin:8px 0 0" value="${esc(store.get('name',''))}" placeholder="اختياري، بيظهر في الرئيسية"></div>
-  <div class="q" style="margin-top:12px"><b>الشكل</b><div class="row" style="margin-top:10px"><button class="btn ${th==='light'?'':'ghost'}" data-settheme="light">☀️ فاتح</button><button class="btn ${th==='dark'?'':'ghost'}" data-settheme="dark">🌙 غامق</button></div></div>
+  <div class="q" style="margin-top:12px"><b>الشكل</b><div class="row" style="margin-top:10px"><button class="btn ${th==='light'?'':'ghost'}" data-th="light">☀️ فاتح</button><button class="btn ${th==='dark'?'':'ghost'}" data-th="dark">🌙 غامق</button></div></div>
   <div class="q" style="margin-top:12px"><b>الصوت</b><p class="legend" style="margin:4px 0 10px">اختار صوت النطق وجرّبه.</p><button class="btn ghost block" data-act="settings">🔊 إعدادات الصوت</button></div>
   <div class="q" style="margin-top:12px"><b>البيانات</b><p class="legend" style="margin:4px 0 10px">النتايج والمفضلة محفوظة على جهازك بس.</p><button class="btn ghost block" data-act="reset">مسح كل التقدّم</button></div>
   <p class="legend">المفردات مأخوذة من قوايم LanGeek لمستوى A1 (الكلمات فقط). الترجمة وجمل الأمثلة والتصريفات من إعداد Claude. للاستخدام الشخصي.</p>`;
@@ -540,13 +585,13 @@ function listenStart(){
 }
 function listenQ(){
   const w=LQ.q[LQ.i];LQ.checked=false;
-  app.innerHTML=topbar('الاستماع','Hören','home')+`<div class="bar"><i style="width:${LQ.i/LQ.q.length*100}%"></i></div>
+  app.innerHTML=topbar('إملاء','Diktat','listen')+`<div class="bar"><i style="width:${LQ.i/LQ.q.length*100}%"></i></div>
   <div class="row" style="justify-content:space-between;color:var(--muted);font-size:.9rem"><span>جملة ${LQ.i+1} من ${LQ.q.length}</span><span>الصح: ${LQ.score}</span></div>
   <div class="q" style="margin-top:8px"><div class="how">اسمع الجملة واكتبها بالألماني</div>
   <div class="row" style="margin:14px 0"><button class="btn" data-say="${esc(w.ex)}" data-rate=".85">🔊 عادي</button><button class="btn ghost" data-say="${esc(w.ex)}" data-rate=".5">🐢 بطيء</button></div>
-  <input id="inp" class="inp" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="اكتب الجملة">
+  <div class="arow"><input id="inp" class="inp" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="اكتب الجملة"><button class="btn" id="go" type="button">اتأكد</button></div>
   <div class="keys">${['ä','ö','ü','ß'].map(c=>`<button data-key="${c}" type="button">${c}</button>`).join('')}</div>
-  <div class="row"><button class="btn" id="go" type="button">اتأكد</button></div><div id="fb"></div></div>`;
+  <div id="fb"></div></div>`;
   const inp=$('#inp');
   const act=()=>{
     if(LQ.checked){LQ.i++;LQ.i>=LQ.q.length?listenEnd():listenQ();return}
@@ -557,7 +602,7 @@ function listenQ(){
   $('#go').addEventListener('click',act);inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();act()}});
 }
 function listenEnd(){
-  app.innerHTML=topbar('نتيجة الاستماع','Hören','home')+`<div class="q"><p class="score">${frac(LQ.score,LQ.q.length)}</p><div class="row"><button class="btn" data-act="listen-again">جولة جديدة</button><button class="btn ghost" data-go="home">الرئيسية</button></div></div>`;
+  app.innerHTML=topbar('نتيجة الإملاء','Diktat','listen')+`<div class="q"><p class="score">${LQ.score} / ${LQ.q.length}</p><div class="row"><button class="btn" data-act="listen-again">جولة جديدة</button><button class="btn ghost" data-go="listen">الاستماع</button></div></div>`;
 }
 /* ---- قراءة: اختار الترجمة ---- */
 let RQ=null;
@@ -585,8 +630,651 @@ function readPick(k){
   $('#fb').innerHTML=`<div class="fb ${ok?'ok':'no'}">${ok?'صح!':'مش دي. الترجمة الصح مظللة بالأخضر.'}</div>`;$('#nx').hidden=false;$('#nx').focus();
 }
 function readEnd(){
-  app.innerHTML=topbar('نتيجة القراءة','Lesen','home')+`<div class="q"><p class="score">${frac(RQ.score,RQ.q.length)}</p><div class="row"><button class="btn" data-act="read-again">جولة جديدة</button><button class="btn ghost" data-go="home">الرئيسية</button></div></div>`;
+  app.innerHTML=topbar('نتيجة القراءة','Lesen','home')+`<div class="q"><p class="score">${RQ.score} / ${RQ.q.length}</p><div class="row"><button class="btn" data-act="read-again">جولة جديدة</button><button class="btn ghost" data-go="home">الرئيسية</button></div></div>`;
 }
+/* ===== الاستماع: حوارات بصوتين + نص + ترجمة + اختبار فهم (حوارات من تأليفي) ===== */
+const CSRC=[
+['تحيات وتوديع','Hallo und Tschüss','👋',[
+`Hallo, komm rein!|أهلاً، تفضّل!|🚪|Ben:m,Sara:f
+A:Hallo, Sara! Darf ich reinkommen?|أهلاً يا سارة! هل يمكنني الدخول؟
+B:Na klar! Komm rein! Wie geht’s dir?|طبعًا! تفضّل! كيف حالك؟
+A:Gut, danke! Und dir?|بخير شكرًا! وأنت؟
+B:Mir geht’s auch gut. Setz dich!|أنا بخير أيضًا. اقعد!
+A:Danke schön!|شكرًا جزيلًا!
+B:Bitte schön!|عفوًا!
+#Was fragt Ben an der Tür?|Darf ich reinkommen?|Wie viel kostet das?|Wo wohnst du?
+#Was antwortet Sara?|Na klar! Komm rein!|Tschüs!|Ich weiß nicht.
+#Wie geht es Sara?|Gut.|Schlecht.|Sie ist krank.
+#c:Wie geht’s ____?|dir|du|dich
+#c:Danke schön! – ____ schön!|Bitte|Nein|Hallo`,
+`Guten Tag, Herr Braun!|مرحبًا سيد براون!|🤝|Frau Meier:f,Herr Braun:m
+A:Guten Tag, Herr Braun!|مرحبًا سيد براون!
+B:Guten Tag, Frau Meier! Wie geht es Ihnen?|مرحبًا سيدة ماير! كيف حالك؟
+A:Danke, gut. Und Ihnen?|شكرًا، بخير. وحضرتك؟
+B:Auch gut, danke.|بخير أيضًا، شكرًا.
+A:Schönen Tag noch, Herr Braun!|أتمنى لك يومًا سعيدًا يا سيد براون!
+B:Danke, Ihnen auch. Auf Wiedersehen!|شكرًا، وحضرتك أيضًا. إلى اللقاء!
+#Wie begrüßt Frau Meier Herrn Braun?|Guten Tag, Herr Braun!|Hallo, Tom!|Gute Nacht!
+#Warum sagen sie „Sie“?|Es ist höflich.|Sie sind Geschwister.|Sie sind Kinder.
+#Wie verabschiedet sich Herr Braun?|Auf Wiedersehen!|Bis morgen, du!|Gute Nacht!
+#c:Wie geht es ____?|Ihnen|dir|euch
+#c:Schönen Tag ____!|noch|nach|bei`,
+`Tschüss und bis bald!|مع السلامة وإلى اللقاء قريبًا!|🚪|Lena:f,Tom:m
+A:Ich muss jetzt gehen.|يجب أن أذهب الآن.
+B:Schon? Schade!|بالفعل؟ يا خسارة!
+A:Ja, ich habe einen Termin. Tschüss, Tom!|نعم، عندي موعد. مع السلامة يا توم!
+B:Tschüss, Lena! Bis bald!|مع السلامة يا لينا! أراك قريبًا!
+A:Bis morgen!|أراك غدًا!
+B:Ja, bis morgen! Schönen Abend!|نعم، إلى الغد! أتمنى لك مساءً جميلًا!
+#Warum muss Lena gehen?|Sie hat einen Termin.|Sie ist müde.|Sie hat Hunger.
+#Wann sehen sie sich wieder?|Morgen.|Heute Abend.|Nächstes Jahr.
+#Was sagt Tom am Ende?|Schönen Abend!|Guten Morgen!|Gute Reise!
+#c:Ich ____ jetzt gehen.|muss|bin|habe
+#c:Bis ____!|bald|danke|bitte`]],
+['معلومات شخصية','Persönliche Angaben','🪪',[
+`Wie heißt du?|ما اسمك؟|🙋|Mia:f,Karim:m
+A:Hallo! Ich bin Mia. Wie heißt du?|أهلاً! أنا ميا. ما اسمك؟
+B:Ich heiße Karim.|اسمي كريم.
+A:Woher kommst du?|من أين أنت؟
+B:Ich komme aus Ägypten. Und du?|أنا من مصر. وأنت؟
+A:Ich komme aus Deutschland. Ich wohne in Köln.|أنا من ألمانيا. أسكن في كولن.
+B:Schön! Ich wohne in Berlin.|جميل! أنا أسكن في برلين.
+#Wie heißt der Mann?|Karim|Ben|Tom
+#Woher kommt Karim?|Aus Ägypten.|Aus Deutschland.|Aus Köln.
+#Wo wohnt Mia?|In Köln.|In Berlin.|In Kairo.
+#c:Ich ____ Karim.|heiße|heißt|heißen
+#c:Ich komme ____ Ägypten.|aus|in|bei`,
+`Am Telefon|على التليفون|☎️|Anna:f,Herr Klein:m
+A:Guten Tag, hier ist Anna Weber.|مرحبًا، معك آنا فيبر.
+B:Guten Tag, Frau Weber. Wie ist Ihre Adresse?|مرحبًا سيدة فيبر. ما عنوانك؟
+A:Ich wohne in der Hauptstraße zehn.|أسكن في شارع هاوبت رقم عشرة.
+B:Und wie ist Ihre Telefonnummer?|وما رقم هاتفك؟
+A:Null eins sieben eins, zwei drei vier fünf.|صفر واحد سبعة واحد، اثنان ثلاثة أربعة خمسة.
+B:Danke. Und wie alt sind Sie?|شكرًا. وكم عمرك؟
+A:Ich bin dreißig Jahre alt.|عمري ثلاثون عامًا.
+#Wo wohnt Anna Weber?|In der Hauptstraße zehn.|In der Bahnhofstraße.|In Kairo.
+#Wie alt ist Anna?|Dreißig.|Zwanzig.|Vierzig.
+#Was fragt Herr Klein nach der Adresse?|Die Telefonnummer.|Den Beruf.|Den Namen.
+#c:Wie ist Ihre ____?|Adresse|Zug|Brot
+#c:Ich bin dreißig Jahre ____.|alt|gut|neu`,
+`Neu in der Klasse|جديد في الفصل|🏫|Frau Schulz:f,Omar:m
+A:Guten Morgen! Du bist neu, oder?|صباح الخير! أنت جديد، صحيح؟
+B:Ja, ich bin Omar. Ich komme aus Kairo.|نعم، أنا عمر. أنا من القاهرة.
+A:Willkommen in der Klasse, Omar! Welche Sprachen sprichst du?|أهلاً بك في الفصل يا عمر! ما اللغات التي تتحدثها؟
+B:Ich spreche Arabisch und ein bisschen Deutsch.|أتحدث العربية وقليلًا من الألمانية.
+A:Das ist sehr gut! Setz dich bitte hierher.|هذا جيد جدًا! اجلس هنا من فضلك.
+B:Danke schön!|شكرًا جزيلًا!
+#Woher kommt Omar?|Aus Kairo.|Aus Köln.|Aus Wien.
+#Welche Sprachen spricht Omar?|Arabisch und etwas Deutsch.|Nur Englisch.|Französisch.
+#Wer ist die Frau?|Die Lehrerin.|Die Mutter.|Die Ärztin.
+#c:Willkommen ____ der Klasse!|in|aus|zu
+#c:Setz ____ bitte hierher.|dich|du|dir`]],
+['الوقت والطقس','Zeit und Wetter','⏰',[
+`Wie spät ist es?|كم الساعة؟|⏰|Tom:m,Lena:f
+A:Entschuldigung, wie spät ist es?|عفوًا، كم الساعة؟
+B:Es ist halb drei.|الساعة الثانية والنصف.
+A:Oh, ich bin spät! Der Kurs beginnt um drei Uhr.|أوه، أنا متأخر! الكورس يبدأ الساعة الثالثة.
+B:Keine Sorge, du hast noch dreißig Minuten.|لا تقلق، ما زال عندك ثلاثون دقيقة.
+A:Danke! Bis später!|شكرًا! أراك لاحقًا!
+#Wie spät ist es?|Halb drei.|Drei Uhr.|Halb vier.
+#Wann beginnt der Kurs?|Um drei Uhr.|Um zwei Uhr.|Um vier Uhr.
+#Wie viel Zeit hat er noch?|Dreißig Minuten.|Zehn Minuten.|Eine Stunde.
+#c:Es ist ____ drei.|halb|nach|viel
+#c:Der Kurs beginnt ____ drei Uhr.|um|in|auf`,
+`Das Wetter heute|الطقس اليوم|☔|Paul:m,Eva:f
+A:Wie ist das Wetter heute?|كيف الطقس اليوم؟
+B:Es regnet und es ist kalt.|تمطر والجو بارد.
+A:Wirklich? Gestern war es noch sonnig.|حقًا؟ أمس كان مشمسًا.
+B:Ja, im Herbst ändert sich das Wetter schnell.|نعم، في الخريف يتغير الطقس بسرعة.
+A:Dann nehme ich meinen Regenschirm mit.|إذن سآخذ مظلتي معي.
+B:Gute Idee!|فكرة جيدة!
+#Wie ist das Wetter heute?|Es regnet.|Es schneit.|Es ist heiß.
+#Wie war das Wetter gestern?|Sonnig.|Regnerisch.|Windig.
+#Was nimmt Paul mit?|Einen Regenschirm.|Einen Hut.|Ein Buch.
+#c:Es ____ und es ist kalt.|regnet|regne|regnen
+#c:Im ____ ändert sich das Wetter schnell.|Herbst|Montag|Haus`,
+`Am Wochenende|في عطلة الأسبوع|📅|Nina:f,Jonas:m
+A:Hast du am Wochenende Zeit?|هل عندك وقت في عطلة الأسبوع؟
+B:Am Samstag nicht, aber am Sonntag.|يوم السبت لا، لكن يوم الأحد نعم.
+A:Super! Wollen wir ins Kino gehen?|رائع! هل نذهب إلى السينما؟
+B:Gern! Um wie viel Uhr?|بكل سرور! في أي ساعة؟
+A:Um sieben Uhr abends.|الساعة السابعة مساءً.
+B:Perfekt. Bis Sonntag!|ممتاز. أراك يوم الأحد!
+#Wann hat Jonas Zeit?|Am Sonntag.|Am Samstag.|Am Montag.
+#Was machen sie?|Sie gehen ins Kino.|Sie gehen schwimmen.|Sie bleiben zu Hause.
+#Um wie viel Uhr?|Um sieben Uhr.|Um acht Uhr.|Um sechs Uhr.
+#c:Hast du am Wochenende ____?|Zeit|Brot|Haus
+#c:Wollen wir ins Kino ____?|gehen|gehe|geht`]],
+['التنقل','Unterwegs sein','🚆',[
+`Wo ist der Bahnhof?|أين محطة القطار؟|🚉|Lisa:f,Herr Kurz:m
+A:Entschuldigung, wo ist der Bahnhof?|عفوًا، أين محطة القطار؟
+B:Gehen Sie geradeaus und dann links.|امشِ مباشرة ثم يسارًا.
+A:Ist es weit von hier?|هل هو بعيد من هنا؟
+B:Nein, nur fünf Minuten zu Fuß.|لا، خمس دقائق مشيًا فقط.
+A:Vielen Dank!|شكرًا جزيلًا!
+B:Gern geschehen!|على الرحب والسعة!
+#Wohin geht Lisa?|Zum Bahnhof.|Zum Kino.|Zur Schule.
+#Wie geht sie zuerst?|Geradeaus.|Rechts.|Zurück.
+#Wie lange dauert der Weg?|Fünf Minuten.|Eine Stunde.|Zwei Minuten.
+#c:Gehen Sie ____ und dann links.|geradeaus|oben|hinten
+#c:Es ist nur fünf Minuten zu ____.|Fuß|Haus|Bahn`,
+`Im Bus|في الأتوبيس|🚌|Max:m,Frau Roth:f
+A:Guten Tag! Eine Fahrkarte zum Marktplatz, bitte.|مرحبًا! تذكرة إلى ميدان السوق من فضلك.
+B:Das macht zwei Euro fünfzig.|الحساب اثنان يورو وخمسون سنتًا.
+A:Hier, bitte. Welche Haltestelle ist es?|تفضّلي. أي محطة هي؟
+B:Die dritte Haltestelle. Ich sage Bescheid.|المحطة الثالثة. سأخبرك.
+A:Vielen Dank!|شكرًا جزيلًا!
+#Wohin fährt Max?|Zum Marktplatz.|Zum Flughafen.|Nach Hause.
+#Wie viel kostet die Fahrkarte?|Zwei Euro fünfzig.|Fünf Euro.|Ein Euro.
+#Welche Haltestelle ist es?|Die dritte.|Die erste.|Die fünfte.
+#c:Eine ____ zum Marktplatz, bitte.|Fahrkarte|Flasche|Wohnung
+#c:Das macht zwei Euro ____.|fünfzig|fünf|viel`,
+`Am Flughafen|في المطار|✈️|Amira:f,Herr Vogel:m
+A:Guten Tag! Hier sind mein Pass und mein Ticket.|مرحبًا! هذا جواز سفري وتذكرتي.
+B:Danke. Wohin fliegen Sie?|شكرًا. إلى أين ستسافرين؟
+A:Nach Wien. Mein Flug geht um zehn Uhr.|إلى فيينا. رحلتي الساعة العاشرة.
+B:Haben Sie Gepäck?|هل عندك أمتعة؟
+A:Ja, einen Koffer.|نعم، حقيبة واحدة.
+B:Gute Reise!|رحلة سعيدة!
+#Wohin fliegt Amira?|Nach Wien.|Nach Berlin.|Nach Kairo.
+#Wann geht der Flug?|Um zehn Uhr.|Um neun Uhr.|Um zwölf Uhr.
+#Wie viel Gepäck hat sie?|Einen Koffer.|Zwei Koffer.|Kein Gepäck.
+#c:Hier sind mein ____ und mein Ticket.|Pass|Brot|Bett
+#c:Gute ____!|Reise|Hand|Zeit`]],
+['التسوق','Einkaufen','🛒',[
+`Im Supermarkt|في السوبر ماركت|🛒|Sofia:f,Herr Lang:m
+A:Guten Tag! Ich möchte Brot, Milch und Äpfel.|مرحبًا! أريد خبزًا وحليبًا وتفاحًا.
+B:Das Brot kostet zwei Euro, die Milch einen Euro und die Äpfel drei Euro.|الخبز يورويْن، والحليب يورو واحد، والتفاح ثلاثة يورو.
+A:Wie viel ist das zusammen?|كم المجموع؟
+B:Das macht sechs Euro.|المجموع ستة يورو.
+A:Hier sind zehn Euro.|تفضّل عشرة يورو.
+B:Vier Euro zurück. Danke!|أربعة يورو الباقي. شكرًا!
+#Was kauft Sofia?|Brot, Milch und Äpfel.|Fleisch und Reis.|Kaffee und Tee.
+#Wie viel kostet alles zusammen?|Sechs Euro.|Zehn Euro.|Vier Euro.
+#Wie viel Wechselgeld bekommt sie?|Vier Euro.|Sechs Euro.|Zwei Euro.
+#c:Ich ____ Brot, Milch und Äpfel.|möchte|möchtest|möchten
+#c:Wie viel ist das ____?|zusammen|allein|oben`,
+`Im Kleiderladen|في محل الملابس|👕|Jan:m,Frau Beck:f
+A:Entschuldigung, haben Sie dieses Hemd in Blau?|عفوًا، هل عندكم هذا القميص باللون الأزرق؟
+B:Ja, welche Größe brauchen Sie?|نعم، أي مقاس تحتاج؟
+A:Größe M, bitte.|مقاس M من فضلك.
+B:Hier. Die Kabine ist dort links.|تفضّل. غرفة القياس هناك على اليسار.
+A:Es passt gut! Was kostet es?|إنه مناسب جدًا! بكم هو؟
+B:Es kostet fünfundzwanzig Euro.|ثمنه خمسة وعشرون يورو.
+#Welche Farbe möchte Jan?|Blau.|Rot.|Grün.
+#Welche Größe braucht er?|M.|L.|S.
+#Wo ist die Kabine?|Links.|Rechts.|Oben.
+#c:Welche ____ brauchen Sie?|Größe|Straße|Woche
+#c:Es ____ gut!|passt|passen|passe`,
+`An der Kasse|عند الكاشير|💳|Herr Peters:m,Klara:f
+A:Das macht zwanzig Euro. Zahlen Sie bar oder mit Karte?|الحساب عشرون يورو. هل تدفعين نقدًا أم بالبطاقة؟
+B:Mit Karte, bitte.|بالبطاقة من فضلك.
+A:Moment... Es funktioniert nicht.|لحظة... لا تعمل.
+B:Dann zahle ich bar. Hier sind zwanzig Euro.|إذن سأدفع نقدًا. تفضّل عشرون يورو.
+A:Danke. Brauchen Sie eine Rechnung?|شكرًا. هل تحتاجين فاتورة؟
+B:Nein, danke. Schönen Tag noch!|لا، شكرًا. أتمنى لك يومًا سعيدًا!
+#Wie viel kostet es?|Zwanzig Euro.|Zehn Euro.|Dreißig Euro.
+#Wie will Klara zuerst zahlen?|Mit Karte.|Bar.|Mit dem Handy.
+#Warum zahlt sie bar?|Die Karte funktioniert nicht.|Sie mag Bargeld.|Der Kassierer will es.
+#Braucht sie eine Rechnung?|Nein.|Ja.|Vielleicht.
+#c:Zahlen Sie bar oder mit ____?|Karte|Wasser|Hand`]],
+['الطعام','Essen','🍽️',[
+`Im Restaurant|في المطعم|🍽️|Herr Fuchs:m,Julia:f
+A:Guten Abend! Was möchten Sie trinken?|مساء الخير! ماذا تريدين أن تشربي؟
+B:Ein Wasser, bitte.|ماء من فضلك.
+A:Und was möchten Sie essen?|وماذا تريدين أن تأكلي؟
+B:Ich nehme die Suppe und danach den Salat.|سآخذ الشوربة وبعدها السلطة.
+A:Sehr gern. Sonst noch etwas?|بكل سرور. أي شيء آخر؟
+B:Nein, danke. Das ist alles.|لا، شكرًا. هذا كل شيء.
+#Was trinkt Julia?|Wasser.|Kaffee.|Saft.
+#Was isst sie zuerst?|Die Suppe.|Den Salat.|Das Brot.
+#Möchte sie noch etwas?|Nein.|Ja, Kuchen.|Ja, Tee.
+#c:Ich ____ die Suppe.|nehme|nehmt|nimmst
+#c:Sonst noch ____?|etwas|viel|oben`,
+`Frühstück|الفطور|🥐|Mutter:f,Emil:m
+A:Guten Morgen, Emil! Was möchtest du zum Frühstück?|صباح الخير يا إميل! ماذا تريد على الفطور؟
+B:Ein Brötchen mit Marmelade und Milch, bitte.|رغيف صغير بالمربى وحليب من فضلك.
+A:Möchtest du auch ein Ei?|هل تريد بيضة أيضًا؟
+B:Nein, danke. Ich habe keinen Hunger auf Eier.|لا شكرًا. ليس عندي رغبة في البيض.
+A:Dann gibt es heute nur Brötchen.|إذن اليوم سيكون رغيفًا فقط.
+B:Super! Ich liebe Marmelade.|رائع! أنا أحب المربى.
+#Was möchte Emil essen?|Ein Brötchen mit Marmelade.|Ein Ei.|Einen Kuchen.
+#Was trinkt Emil?|Milch.|Kaffee.|Tee.
+#Mag Emil Eier?|Heute nicht.|Ja, sehr.|Er isst nur Eier.
+#c:Was möchtest du zum ____?|Frühstück|Haus|Zimmer
+#c:Ich ____ Marmelade.|liebe|liebt|lieben`,
+`Kochen zu Hause|الطبخ في البيت|🍳|Tim:m,Oma Hilde:f
+A:Oma, was kochst du heute?|جدتي، ماذا تطبخين اليوم؟
+B:Ich koche Reis mit Gemüse und Hähnchen.|أطبخ أرزًا مع الخضروات والدجاج.
+A:Mmm, lecker! Kann ich helfen?|همم، لذيذ! هل أستطيع المساعدة؟
+B:Ja, bitte schneide die Tomaten.|نعم، من فضلك قطّع الطماطم.
+A:Gern. Wie lange dauert das Essen?|بكل سرور. كم يستغرق الطبخ؟
+B:Etwa eine halbe Stunde.|حوالي نصف ساعة.
+#Was kocht Oma?|Reis mit Gemüse und Hähnchen.|Suppe.|Kuchen.
+#Was soll Tim schneiden?|Tomaten.|Brot.|Äpfel.
+#Wie lange dauert es?|Eine halbe Stunde.|Zehn Minuten.|Zwei Stunden.
+#c:Ich ____ Reis mit Gemüse.|koche|kochst|kochen
+#c:Kann ich ____?|helfen|hilfe|geholfen`]],
+['العائلة والناس','Familie und Menschen','👨‍👩‍👧',[
+`Meine Familie|عائلتي|👨‍👩‍👧|Ali:m,Hanna:f
+A:Hast du Geschwister, Hanna?|هل عندك إخوة يا هانا؟
+B:Ja, ich habe einen Bruder und eine Schwester.|نعم، عندي أخ وأخت.
+A:Wie alt sind sie?|كم عمرهما؟
+B:Mein Bruder ist zehn und meine Schwester ist vierzehn.|أخي عمره عشر سنوات وأختي أربع عشرة.
+A:Ich habe nur eine Schwester.|عندي أخت واحدة فقط.
+B:Das ist auch schön!|وهذا جميل أيضًا!
+#Wie viele Geschwister hat Hanna?|Zwei.|Eins.|Drei.
+#Wie alt ist Hannas Bruder?|Zehn.|Vierzehn.|Zwölf.
+#Wie viele Geschwister hat Ali?|Eine Schwester.|Zwei Brüder.|Keine.
+#c:Ich habe einen ____.|Bruder|Schwester|Mutter
+#c:Wie ____ sind sie?|alt|viel|lang`,
+`Das ist Lisa!|هذه ليزا!|👩|Tom:m,Anna:f
+A:Anna, das ist Lisa, meine Freundin.|آنا، هذه ليزا صديقتي.
+B:Hallo Lisa! Freut mich!|أهلاً ليزا! تشرفت!
+A:Lisa kommt aus Hamburg und studiert Medizin.|ليزا من هامبورغ وتدرس الطب.
+B:Wie interessant! Ich bin Lehrerin.|ما أمتع هذا! أنا معلمة.
+A:Sie wohnt jetzt in unserer Stadt.|هي تسكن الآن في مدينتنا.
+B:Dann sehen wir uns bestimmt oft!|إذن سنلتقي كثيرًا بالتأكيد!
+#Wer ist Lisa?|Toms Freundin.|Annas Schwester.|Die Lehrerin.
+#Woher kommt Lisa?|Aus Hamburg.|Aus Berlin.|Aus Wien.
+#Was studiert Lisa?|Medizin.|Deutsch.|Musik.
+#Was ist Anna von Beruf?|Lehrerin.|Ärztin.|Studentin.
+#c:Freut ____!|mich|dich|mir`,
+`Mein Opa|جدي|👴|Noah:m,Sabine:f
+A:Mama, wann besuchen wir Opa?|ماما، متى نزور جدي؟
+B:Am Sonntag. Er hat Geburtstag.|يوم الأحد. إنه عيد ميلاده.
+A:Wie alt wird er?|كم سيبلغ من العمر؟
+B:Er wird siebzig Jahre alt.|سيبلغ سبعين عامًا.
+A:Was schenken wir ihm?|ماذا نهديه؟
+B:Ein Buch und einen Kuchen.|كتابًا وكيكة.
+#Wann besuchen sie Opa?|Am Sonntag.|Am Montag.|Am Freitag.
+#Wie alt wird Opa?|Siebzig.|Sechzig.|Achtzig.
+#Was schenken sie?|Ein Buch und einen Kuchen.|Blumen.|Ein Handy.
+#c:Er hat ____.|Geburtstag|Wohnung|Brot
+#c:Wann ____ wir Opa?|besuchen|besuche|besuchst`]]
+];
+const CMORE=[
+[
+`Bei der Arbeit|في الشغل|💼|Herr Bauer:m,Frau Klein:f
+A:Guten Morgen, Frau Klein! Haben Sie gut geschlafen?|صباح الخير سيدة كلاين! هل نمتِ جيدًا؟
+B:Guten Morgen, Herr Bauer! Ja, danke. Und Sie?|صباح الخير سيد باور! نعم، شكرًا. وأنت؟
+A:Auch gut. Wir haben heute ein Meeting um zehn Uhr.|أنا أيضًا. عندنا اليوم اجتماع الساعة العاشرة.
+B:Ich weiß. Ich hole nur schnell einen Kaffee.|أعرف. سأجلب قهوة بسرعة فقط.
+A:Gute Idee. Bis gleich!|فكرة جيدة. أراك حالًا!
+B:Bis gleich!|أراك حالًا!
+#Wann ist das Meeting?|Um zehn Uhr.|Um neun Uhr.|Um zwölf Uhr.
+#Was holt Frau Klein?|Einen Kaffee.|Ein Buch.|Eine Jacke.
+#Wann haben sie das Meeting?|Heute.|Morgen.|Nächste Woche.
+#c:Haben Sie gut ____?|geschlafen|schlafen|schläft
+#c:Bis ____!|gleich|alt|gut`,
+`Ein neuer Freund|صديق جديد|🧑‍🤝‍🧑|Mona:f,Yusuf:m
+A:Yusuf, ich habe einen neuen Freund. Er heißt Daniel.|يوسف، عندي صديق جديد. اسمه دانيال.
+B:Woher kommt er?|من أين هو؟
+A:Er kommt aus Wien und wohnt jetzt in unserer Straße.|هو من فيينا ويسكن الآن في شارعنا.
+B:Das ist schön! Wann lerne ich ihn kennen?|هذا جميل! متى أتعرّف عليه؟
+A:Heute Abend. Er kommt zum Essen.|الليلة. سيأتي على العشاء.
+B:Super, ich freue mich!|رائع، أنا سعيد!
+#Wie heißt der neue Freund?|Daniel|Yusuf|Tom
+#Woher kommt Daniel?|Aus Wien.|Aus Hamburg.|Aus Kairo.
+#Wann lernt Yusuf ihn kennen?|Heute Abend.|Morgen.|Nächste Woche.
+#c:Er heißt ____.|Daniel|Wien|Straße
+#c:Ich ____ mich!|freue|freut|freuen`,
+`Gute Nacht!|تصبح على خير!|🌙|Papa:m,Lea:f
+A:Es ist schon spät, Lea. Zeit fürs Bett!|الوقت متأخر يا ليا. حان وقت النوم!
+B:Noch fünf Minuten, bitte, Papa!|خمس دقائق أخرى من فضلك يا بابا!
+A:Nein, morgen musst du früh aufstehen.|لا، غدًا يجب أن تصحي مبكرًا.
+B:Na gut. Gute Nacht, Papa!|حسنًا. تصبح على خير يا بابا!
+A:Gute Nacht, Lea! Schlaf gut!|تصبحين على خير يا ليا! نامي جيدًا!
+B:Du auch! Bis morgen früh!|وأنت أيضًا! أراك صباح الغد!
+#Warum soll Lea ins Bett?|Es ist spät.|Sie ist krank.|Sie hat Hunger.
+#Was will Lea noch?|Fünf Minuten.|Ein Buch.|Wasser.
+#Wann muss Lea morgen aufstehen?|Früh.|Spät.|Gar nicht.
+#c:Gute ____, Papa!|Nacht|Tag|Abend
+#c:____ gut!|Schlaf|Schläft|Schlafen`],
+[
+`Beim Arzt anmelden|التسجيل عند الطبيب|🏥|Frau Yilmaz:f,Herr Arnold:m
+A:Guten Tag, ich habe einen Termin um elf Uhr.|مرحبًا، عندي موعد الساعة الحادية عشرة.
+B:Wie ist Ihr Name, bitte?|ما اسمك من فضلك؟
+A:Yilmaz, Elif Yilmaz.|يلماز، إليف يلماز.
+B:Und wann sind Sie geboren?|ومتى وُلدتِ؟
+A:Am zwölften März neunzehnhundertfünfundachtzig.|في الثاني عشر من مارس 1985.
+B:Danke. Bitte nehmen Sie im Wartezimmer Platz.|شكرًا. تفضّلي بالجلوس في غرفة الانتظار.
+#Um wie viel Uhr ist der Termin?|Um elf Uhr.|Um zehn Uhr.|Um zwölf Uhr.
+#Wie heißt die Frau?|Elif Yilmaz.|Anna Weber.|Mia Klein.
+#Wo soll sie warten?|Im Wartezimmer.|Draußen.|Zu Hause.
+#c:Ich habe einen ____ um elf Uhr.|Termin|Brot|Hund
+#c:Wie ist Ihr ____?|Name|Hund|Uhr`,
+`Ein Formular ausfüllen|ملء استمارة|📝|Frau Berg:f,Murat:m
+A:Murat, bitte füllen Sie dieses Formular aus.|مراد، من فضلك املأ هذه الاستمارة.
+B:Gern. Wo schreibe ich meinen Vornamen?|بكل سرور. أين أكتب اسمي الأول؟
+A:Hier oben. Dann Familienname, Adresse und Telefonnummer.|هنا في الأعلى. ثم اسم العائلة والعنوان ورقم الهاتف.
+B:Und was ist das hier? „Familienstand“?|وما هذا هنا؟ «الحالة الاجتماعية»؟
+A:Das heißt: ledig oder verheiratet.|معناها: أعزب أو متزوج.
+B:Ich bin ledig. Muss ich noch unterschreiben?|أنا أعزب. هل يجب أن أوقّع أيضًا؟
+A:Ja, unten, bitte.|نعم، في الأسفل من فضلك.
+#Was soll Murat ausfüllen?|Ein Formular.|Einen Brief.|Ein Bild.
+#Was bedeutet „Familienstand“?|ledig oder verheiratet|Name und Adresse|Alter und Beruf
+#Wie ist Murats Familienstand?|Ledig.|Verheiratet.|Geschieden.
+#Wo muss er unterschreiben?|Unten.|Oben.|Links.
+#c:Bitte füllen Sie dieses Formular ____.|aus|ein|ab`,
+`Mein Beruf|مهنتي|👩‍⚕️|Herr Naumann:m,Selma:f
+A:Was sind Sie von Beruf, Selma?|ما مهنتك يا سلمى؟
+B:Ich bin Ärztin. Und Sie?|أنا طبيبة. وحضرتك؟
+A:Ich arbeite als Lehrer in einer Schule.|أعمل معلمًا في مدرسة.
+B:Gefällt Ihnen die Arbeit?|هل يعجبك العمل؟
+A:Ja, sehr. Ich arbeite gern mit Kindern.|نعم كثيرًا. أحب العمل مع الأطفال.
+B:Das ist schön.|هذا جميل.
+#Was ist Selma von Beruf?|Ärztin.|Lehrerin.|Köchin.
+#Wo arbeitet Herr Naumann?|In einer Schule.|In einem Krankenhaus.|In einer Bank.
+#Mit wem arbeitet er gern?|Mit Kindern.|Mit Tieren.|Mit Autos.
+#c:Was sind Sie von ____?|Beruf|Haus|Brot
+#c:Ich arbeite ____ Lehrer.|als|aus|auf`],
+[
+`Termin vereinbaren|تحديد موعد|📆|Frau Lang:f,Herr Roth:m
+A:Guten Tag, ich möchte einen Termin vereinbaren.|مرحبًا، أريد تحديد موعد.
+B:Gern. Wann haben Sie Zeit?|بكل سرور. متى عندك وقت؟
+A:Am Dienstag oder am Mittwoch, am Vormittag.|يوم الثلاثاء أو الأربعاء، قبل الظهر.
+B:Dienstag um halb zehn ist frei.|الثلاثاء الساعة التاسعة والنصف متاح.
+A:Perfekt, das passt. Vielen Dank!|ممتاز، هذا مناسب. شكرًا جزيلًا!
+B:Bitte. Bis Dienstag!|عفوًا. أراك يوم الثلاثاء!
+#Wann ist der Termin?|Dienstag um halb zehn.|Mittwoch um zehn.|Montag um neun.
+#Wann hat die Frau Zeit?|Dienstag oder Mittwoch am Vormittag.|Nur am Wochenende.|Jeden Abend.
+#Passt der Termin der Frau?|Ja.|Nein.|Vielleicht.
+#c:Ich möchte einen Termin ____.|vereinbaren|vereinbart|vereinbare
+#c:Dienstag um ____ zehn.|halb|viel|alt`,
+`Im Sommer|في الصيف|🏖️|Felix:m,Mira:f
+A:Im Sommer ist es hier sehr heiß.|في الصيف يكون الجو هنا حارًا جدًا.
+B:Ja, oft dreißig Grad. Ich gehe gern schwimmen.|نعم، غالبًا ثلاثون درجة. أحب الذهاب للسباحة.
+A:Und im Winter? Schneit es viel?|وفي الشتاء؟ هل يتساقط الثلج كثيرًا؟
+B:Manchmal. Dann ist es sehr kalt.|أحيانًا. وقتها يكون الجو باردًا جدًا.
+A:Welche Jahreszeit magst du am liebsten?|أي فصل تحب أكثر؟
+B:Den Frühling! Dann blühen die Blumen.|الربيع! حينها تتفتح الزهور.
+#Wie warm ist es im Sommer?|Oft dreißig Grad.|Zehn Grad.|Null Grad.
+#Was macht Mira im Sommer gern?|Schwimmen.|Skifahren.|Lesen.
+#Welche Jahreszeit mag Mira am liebsten?|Den Frühling.|Den Herbst.|Den Winter.
+#c:Schneit es ____?|viel|Haus|alt
+#c:Im Frühling ____ die Blumen.|blühen|blüht|blühst`,
+`Der Stundenplan|جدول الحصص|🗓️|Leo:m,Frau Hoffmann:f
+A:Frau Hoffmann, wann haben wir Deutsch?|سيدة هوفمان، متى عندنا الألمانية؟
+B:Montag und Mittwoch, immer um acht Uhr.|الاثنين والأربعاء، دائمًا الساعة الثامنة.
+A:Und Mathe?|والرياضيات؟
+B:Mathe ist am Donnerstag und Freitag.|الرياضيات يوم الخميس والجمعة.
+A:Haben wir am Dienstag Unterricht?|هل عندنا درس يوم الثلاثاء؟
+B:Nein, am Dienstag ist frei.|لا، يوم الثلاثاء إجازة.
+#Wann ist Deutsch?|Montag und Mittwoch.|Dienstag und Freitag.|Nur Donnerstag.
+#Um wie viel Uhr?|Um acht Uhr.|Um neun Uhr.|Um sieben Uhr.
+#Wann ist Mathe?|Donnerstag und Freitag.|Montag und Dienstag.|Mittwoch.
+#Haben sie am Dienstag Unterricht?|Nein.|Ja.|Nur Mathe.
+#c:Wann haben ____ Deutsch?|wir|uns|mir`],
+[
+`Ein Taxi nehmen|ركوب تاكسي|🚕|Emma:f,Herr Simon:m
+A:Guten Tag! Zum Hotel Europa, bitte.|مرحبًا! إلى فندق أوروبا من فضلك.
+B:Gern. Haben Sie Gepäck?|بكل سرور. هل معك أمتعة؟
+A:Ja, zwei Koffer. Wie lange dauert die Fahrt?|نعم، حقيبتان. كم تستغرق الرحلة؟
+B:Etwa zwanzig Minuten. Es ist wenig Verkehr.|حوالي عشرين دقيقة. الحركة قليلة.
+A:Super. Wie viel kostet das ungefähr?|رائع. كم سيكلّف تقريبًا؟
+B:Ungefähr fünfundzwanzig Euro.|تقريبًا خمسة وعشرون يورو.
+#Wohin fährt Emma?|Zum Hotel Europa.|Zum Bahnhof.|Zum Flughafen.
+#Wie viel Gepäck hat sie?|Zwei Koffer.|Einen Koffer.|Keins.
+#Wie lange dauert die Fahrt?|Zwanzig Minuten.|Fünf Minuten.|Eine Stunde.
+#Wie viel kostet es ungefähr?|Fünfundzwanzig Euro.|Fünf Euro.|Hundert Euro.
+#c:Zum Hotel Europa, ____.|bitte|danke|nein`,
+`Fahrrad fahren|ركوب الدراجة|🚲|Jule:f,Ben:m
+A:Fährst du mit dem Fahrrad zur Arbeit?|هل تذهب إلى العمل بالدراجة؟
+B:Ja, jeden Tag. Es dauert nur zehn Minuten.|نعم كل يوم. يستغرق عشر دقائق فقط.
+A:Und bei Regen?|وفي المطر؟
+B:Dann nehme ich den Bus.|حينها آخذ الأتوبيس.
+A:Ich fahre auch gern Rad, aber mein Fahrrad ist kaputt.|أنا أحب ركوب الدراجة أيضًا، لكن دراجتي معطّلة.
+B:Komm, ich helfe dir bei der Reparatur.|تعالَ، سأساعدك في الإصلاح.
+#Wie fährt Ben zur Arbeit?|Mit dem Fahrrad.|Mit dem Auto.|Zu Fuß.
+#Wie lange dauert es?|Zehn Minuten.|Eine Stunde.|Zwei Minuten.
+#Was macht Ben bei Regen?|Er nimmt den Bus.|Er bleibt zu Hause.|Er geht zu Fuß.
+#Was ist mit Jules Fahrrad?|Es ist kaputt.|Es ist neu.|Es ist weg.
+#c:Ich ____ gern Rad.|fahre|fährst|fahren`,
+`Im Zug|في القطار|🚆|Frau Kraus:f,Herr Schmid:m
+A:Guten Tag, die Fahrkarten bitte!|مرحبًا، التذاكر من فضلك!
+B:Hier, bitte. Fährt dieser Zug nach München?|تفضّلي. هل يذهب هذا القطار إلى ميونخ؟
+A:Ja, er kommt um sechzehn Uhr dreißig an.|نعم، يصل الساعة 16:30.
+B:Muss ich umsteigen?|هل يجب أن أبدّل القطار؟
+A:Nein, das ist ein direkter Zug.|لا، هذا قطار مباشر.
+B:Wunderbar, vielen Dank!|رائع، شكرًا جزيلًا!
+#Wohin fährt der Zug?|Nach München.|Nach Berlin.|Nach Wien.
+#Wann kommt er an?|Um 16:30 Uhr.|Um 18 Uhr.|Um 14:30 Uhr.
+#Muss Herr Schmid umsteigen?|Nein.|Ja.|Vielleicht.
+#c:Die ____ bitte!|Fahrkarten|Tische|Hunde
+#c:Das ist ein ____ Zug.|direkter|direkte|direktes`],
+[
+`Auf dem Markt|في السوق|🥕|Herr Otto:m,Sara:f
+A:Guten Morgen! Frische Tomaten, nur zwei Euro das Kilo!|صباح الخير! طماطم طازجة، يورويْن للكيلو فقط!
+B:Guten Morgen! Ich nehme ein Kilo Tomaten und ein Kilo Kartoffeln.|صباح الخير! سآخذ كيلو طماطم وكيلو بطاطس.
+A:Die Kartoffeln kosten einen Euro fünfzig.|البطاطس بيورو ونصف.
+B:Dann zusammen dreieinhalb Euro, oder?|إذن المجموع ثلاثة يورو ونصف، صحيح؟
+A:Genau! Sonst noch etwas?|بالضبط! أي شيء آخر؟
+B:Nein, das ist alles. Danke!|لا، هذا كل شيء. شكرًا!
+#Was kostet das Kilo Tomaten?|Zwei Euro.|Drei Euro.|Ein Euro.
+#Was kauft Sara?|Tomaten und Kartoffeln.|Äpfel und Birnen.|Brot und Milch.
+#Wie viel kostet alles zusammen?|Dreieinhalb Euro.|Fünf Euro.|Zwei Euro.
+#c:Frische ____, nur zwei Euro das Kilo!|Tomaten|Autos|Bücher
+#c:Sonst noch ____?|etwas|alt|nie`,
+`Ein Geschenk kaufen|شراء هدية|🎁|Tina:f,Herr Sommer:m
+A:Entschuldigung, ich suche ein Geschenk für meinen Vater.|عفوًا، أبحث عن هدية لأبي.
+B:Was macht Ihr Vater gern?|ماذا يحب أبوك أن يفعل؟
+A:Er liest sehr gern.|هو يحب القراءة جدًا.
+B:Dann ist ein Buch eine gute Idee. Hier ist ein neuer Roman.|إذن الكتاب فكرة جيدة. هذه رواية جديدة.
+A:Wie viel kostet er?|كم ثمنها؟
+B:Achtzehn Euro. Soll ich ihn einpacken?|ثمانية عشر يورو. هل أغلّفها لك؟
+#Für wen sucht Tina ein Geschenk?|Für ihren Vater.|Für ihre Mutter.|Für ihre Freundin.
+#Was macht ihr Vater gern?|Lesen.|Schwimmen.|Kochen.
+#Was empfiehlt der Verkäufer?|Ein Buch.|Eine Jacke.|Einen Kuchen.
+#Wie viel kostet es?|Achtzehn Euro.|Acht Euro.|Achtzig Euro.
+#c:Ich suche ein ____ für meinen Vater.|Geschenk|Wasser|Auto`,
+`Der Preis ist zu hoch|السعر مرتفع|💸|Karim:m,Frau Lenz:f
+A:Entschuldigung, wie viel kostet diese Jacke?|عفوًا، بكم هذه الجاكيت؟
+B:Sie kostet neunzig Euro.|ثمنها تسعون يورو.
+A:Das ist leider zu teuer für mich.|هذا للأسف غالٍ جدًا عليّ.
+B:Wir haben ein Angebot: Diese Jacke hier kostet nur fünfzig Euro.|عندنا عرض: هذه الجاكيت هنا بخمسين يورو فقط.
+A:Die gefällt mir auch. Ich nehme sie.|وهذه تعجبني أيضًا. سآخذها.
+B:Sehr gern. Zahlen Sie an der Kasse.|بكل سرور. ادفع عند الكاشير.
+#Wie viel kostet die erste Jacke?|Neunzig Euro.|Fünfzig Euro.|Neun Euro.
+#Warum kauft Karim sie nicht?|Sie ist zu teuer.|Sie ist zu klein.|Sie ist kaputt.
+#Wie viel kostet die zweite Jacke?|Fünfzig Euro.|Neunzig Euro.|Dreißig Euro.
+#Wo bezahlt er?|An der Kasse.|Am Eingang.|Online.
+#c:Das ist zu ____ für mich.|teuer|Hund|Tisch`],
+[
+`Einen Tisch reservieren|حجز طاولة|📞|Frau Krüger:f,Herr Albrecht:m
+A:Restaurant „Zur Sonne“, guten Tag!|مطعم «تسور زونه»، مرحبًا!
+B:Guten Tag! Ich möchte einen Tisch für vier Personen reservieren.|مرحبًا! أريد حجز طاولة لأربعة أشخاص.
+A:Für wann denn?|لأي موعد؟
+B:Für Samstagabend, um halb acht.|لمساء السبت، الساعة السابعة والنصف.
+A:Das geht. Auf welchen Namen?|ممكن. باسم من؟
+B:Albrecht. Vielen Dank!|ألبريشت. شكرًا جزيلًا!
+#Für wie viele Personen?|Für vier.|Für zwei.|Für sechs.
+#Für wann ist die Reservierung?|Samstagabend um halb acht.|Freitag um acht.|Sonntag um sechs.
+#Auf welchen Namen?|Albrecht.|Krüger.|Sonne.
+#c:Ich möchte einen Tisch ____.|reservieren|reserviert|reserviere
+#c:Für ____ denn?|wann|wo|wer`,
+`Beim Bäcker|عند الخبّاز|🥖|Paul:m,Frau Voigt:f
+A:Guten Morgen! Vier Brötchen und ein Brot, bitte.|صباح الخير! أربعة أرغفة صغيرة ورغيف خبز من فضلك.
+B:Welches Brot möchten Sie? Ein helles oder ein dunkles?|أي خبز تريد؟ فاتحًا أم داكنًا؟
+A:Ein dunkles, bitte.|داكنًا من فضلك.
+B:Möchten Sie auch ein Stück Kuchen?|هل تريد قطعة كيك أيضًا؟
+A:Ja, gern. Ein Stück Apfelkuchen.|نعم بسرور. قطعة كيك التفاح.
+B:Das macht sieben Euro.|الحساب سبعة يورو.
+#Wie viele Brötchen kauft Paul?|Vier.|Zwei.|Sechs.
+#Welches Brot nimmt er?|Ein dunkles.|Ein helles.|Keins.
+#Welchen Kuchen nimmt er?|Apfelkuchen.|Käsekuchen.|Schokokuchen.
+#Wie viel kostet alles?|Sieben Euro.|Vier Euro.|Zehn Euro.
+#c:Vier ____ und ein Brot, bitte.|Brötchen|Hunde|Tische`,
+`Ich habe Durst|أنا عطشان|🥤|Anna:f,Max:m
+A:Ich habe so einen Durst! Hast du Wasser?|أنا عطشانة جدًا! هل عندك ماء؟
+B:Leider nicht. Aber ich habe Orangensaft.|للأسف لا. لكن عندي عصير برتقال.
+A:Orangensaft ist auch gut. Danke!|عصير البرتقال جيد أيضًا. شكرًا!
+B:Hast du auch Hunger? Ich habe Brötchen dabei.|هل أنت جائعة أيضًا؟ معي أرغفة صغيرة.
+A:Ja, ein bisschen. Mit Käse?|نعم، قليلًا. بالجبن؟
+B:Ja, mit Käse und Tomate.|نعم، بالجبن والطماطم.
+#Was hat Anna?|Durst.|Fieber.|Angst.
+#Was hat Max zu trinken?|Orangensaft.|Wasser.|Milch.
+#Was hat Max dabei?|Brötchen.|Kuchen.|Äpfel.
+#Was ist auf den Brötchen?|Käse und Tomate.|Schinken.|Butter.
+#c:Ich habe so einen ____!|Durst|Auto|Tisch`],
+[
+`Der Geburtstag|عيد الميلاد|🎂|Clara:f,Leon:m
+A:Leon, wann hast du Geburtstag?|ليون، متى عيد ميلادك؟
+B:Am fünfzehnten Mai. Und du?|في الخامس عشر من مايو. وأنت؟
+A:Ich habe im Oktober Geburtstag, am dritten.|عيد ميلادي في أكتوبر، في الثالث منه.
+B:Wie feierst du?|كيف تحتفلين؟
+A:Mit meiner Familie und meinen Freunden. Du kommst auch, oder?|مع عائلتي وأصدقائي. أنت ستأتي أيضًا، صحيح؟
+B:Na klar, gern!|طبعًا، بكل سرور!
+#Wann hat Leon Geburtstag?|Am fünfzehnten Mai.|Am dritten Oktober.|Am ersten Mai.
+#Wann hat Clara Geburtstag?|Am dritten Oktober.|Am fünfzehnten Mai.|Im Juli.
+#Mit wem feiert Clara?|Mit Familie und Freunden.|Allein.|Mit Kollegen.
+#Kommt Leon zur Feier?|Ja.|Nein.|Vielleicht.
+#c:Wann hast du ____?|Geburtstag|Tisch|Wasser`,
+`Meine Nachbarn|جيراني|🏘️|Frau Albers:f,Herr Demir:m
+A:Guten Tag, Herr Demir! Wohnen Sie schon lange hier?|مرحبًا سيد دميري! هل تسكن هنا منذ وقت طويل؟
+B:Seit fünf Jahren. Meine Frau und ich mögen das Haus sehr.|منذ خمس سنوات. أنا وزوجتي نحب البيت كثيرًا.
+A:Haben Sie Kinder?|هل عندكم أطفال؟
+B:Ja, zwei Töchter. Sie gehen noch zur Schule.|نعم، ابنتان. ما زالتا في المدرسة.
+A:Das ist schön. Wir haben einen Sohn.|هذا جميل. عندنا ابن.
+B:Dann können die Kinder im Garten spielen.|إذن يستطيع الأطفال اللعب في الحديقة.
+#Wie lange wohnt Herr Demir hier?|Seit fünf Jahren.|Seit einem Jahr.|Seit zehn Jahren.
+#Wie viele Kinder hat er?|Zwei Töchter.|Einen Sohn.|Drei Kinder.
+#Was hat Frau Albers?|Einen Sohn.|Zwei Töchter.|Keine Kinder.
+#Wo können die Kinder spielen?|Im Garten.|Im Bad.|Im Bus.
+#c:Wir haben einen ____.|Sohn|Tochter|Mutter`,
+`Mein bester Freund|أفضل أصدقائي|🤝|Hana:f,Selim:m
+A:Selim, erzähl mir von deinem besten Freund!|سليم، احكِ لي عن أفضل أصدقائك!
+B:Er heißt Marco. Wir kennen uns seit der Schule.|اسمه ماركو. نعرف بعض منذ المدرسة.
+A:Was macht er beruflich?|ماذا يعمل؟
+B:Er ist Koch in einem Restaurant. Er kocht fantastisch!|هو طاهٍ في مطعم. يطبخ بشكل رائع!
+A:Wie lange kennt ihr euch schon?|منذ متى تعرفان بعضكما؟
+B:Seit zwölf Jahren.|منذ اثنتي عشرة سنة.
+#Wie heißt Selims bester Freund?|Marco.|Daniel.|Tom.
+#Was ist Marco von Beruf?|Koch.|Lehrer.|Arzt.
+#Seit wann kennen sie sich?|Seit zwölf Jahren.|Seit zwei Jahren.|Seit gestern.
+#Wo haben sie sich kennengelernt?|In der Schule.|Im Urlaub.|Bei der Arbeit.
+#c:Er ____ fantastisch!|kocht|koche|kochst`]
+];
+CSRC.forEach((c,i)=>CMORE[i].forEach(s=>c[3].push(s)));
+
+const COURSES=CSRC.map((c,ci)=>({id:'c'+(ci+1),ar:c[0],de:c[1],em:c[2],lessons:c[3].map((s,li)=>parseLesson(s,ci,li))}));
+function parseLesson(s,ci,li){
+  const L=s.split('\n'),m=L[0].split('|');
+  const sps=m[3].split(',').map(x=>{const q=x.split(':');return {n:q[0],g:q[1]}});
+  const lines=[],quiz=[];
+  L.slice(1).forEach(l=>{
+    if(l[0]==='#'){const p=l.slice(1).split('|');let q=p[0],cloze=false;if(q.startsWith('c:')){cloze=true;q=q.slice(2)}quiz.push({q,cloze,c:p[1],w:p.slice(2)})}
+    else if(l){const r=l.slice(2).split('|');lines.push({s:l[0]==='A'?0:1,de:r[0],ar:r[1]})}
+  });
+  return {id:'c'+(ci+1)+'-'+li,t:m[0],ta:m[1],em:m[2],sps,lines,quiz};
+}
+const LESSONS={};COURSES.forEach(c=>c.lessons.forEach(l=>LESSONS[l.id]=l));
+let LS={speed:1,vol:1,showT:false,showA:false,playing:false,ans:{},opts:{},done:false,cur:null};
+
+function listenHome(){
+  const sc=store.get('lscore',{});
+  let h=topbar('الاستماع','Hören','home')+`<button class="act" data-go="dictate" style="width:100%;margin-bottom:6px"><span class="ic">✍️</span><div><b>إملاء</b><span>اسمع جملة واكتبها</span></div></button>`;
+  COURSES.forEach(c=>{
+    h+=`<div class="grp">${c.em} ${esc(c.ar)} <span class="de" style="color:var(--muted);font-weight:500;font-size:.85rem">· ${esc(c.de)}</span></div><div class="grid">`+c.lessons.map(l=>{
+      const s=sc[l.id];
+      return `<button class="lc" data-go="lesson-${l.id}"><b>${l.em} ${esc(l.ta)}</b><span class="g">${esc(l.t)}</span><span class="meta"><span>${l.lines.length} جمل</span>${s!=null?`<span class="pill ok">${s}/${l.quiz.length}</span>`:''}</span></button>`;
+    }).join('')+'</div>';
+  });
+  app.innerHTML=h+'<p class="legend">الحوارات من تأليفي، والصوت بيتولّد من جهازك: صوت لكل شخص (راجل وست) لو جهازك فيه صوتين ألمانيين.</p>';
+}
+function pickVoices(){
+  const isM=v=>/conrad|killian|stefan|markus|martin|yannick|jonas|hans|male|männlich/i.test(v.name||'');
+  const isF=v=>/katja|amala|anna|petra|marlene|vicki|helena|hedda|sabine|ingrid|seraphina|leni|louisa|elke|female/i.test(v.name||'');
+  const male=VOICES.find(isM)||VOICE||VOICES[0]||null;
+  const fem=VOICES.find(isF)||VOICES.find(v=>v!==male)||null;
+  const same=!fem||fem===male;
+  return {m:{v:male,p:same?.85:.95},f:{v:fem||male,p:same?1.3:1.05}};
+}
+function sayV(text,rate,voice,pitch,vol){
+  return new Promise(res=>{
+    if(!TTS){res();return}
+    const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';if(voice)u.voice=voice;u.rate=rate;u.pitch=pitch||1;u.volume=vol==null?1:vol;
+    KEEP.push(u);if(KEEP.length>20)KEEP.shift();
+    let done=false;const fin=()=>{if(!done){done=true;clearTimeout(tm);res()}};
+    u.onend=fin;u.onerror=fin;const tm=setTimeout(fin,2000+text.length*150/rate);
+    speechSynthesis.speak(u);
+  });
+}
+function hiLine(i){
+  document.querySelectorAll('.ln').forEach((e,k)=>e.classList.toggle('on',k===i));
+  const el=$('#ln-'+i);if(el&&el.scrollIntoView&&LS.showT)el.scrollIntoView({block:'center',behavior:'smooth'});
+}
+function updPlay(){const b=$('#lplay');if(b)b.textContent=LS.playing?'⏹ إيقاف':'▶ تشغيل الحوار'}
+async function playLesson(from){
+  const les=LS.cur;if(!TTS){alert('المتصفح مش بيدعم النطق');return}
+  stopSpeech();const t=TOKEN;LS.playing=true;updPlay();
+  const vs=pickVoices();
+  for(let i=from||0;i<les.lines.length;i++){
+    if(t!==TOKEN)return;
+    hiLine(i);
+    const g=les.sps[les.lines[i].s].g==='f'?vs.f:vs.m;
+    await sayV(les.lines[i].de,LS.speed*.9,g.v,g.p,LS.vol);
+    if(t!==TOKEN)return;await sleep(450/LS.speed);
+  }
+  if(t===TOKEN){LS.playing=false;hiLine(-1);updPlay()}
+}
+function stopLesson(){stopSpeech();LS.playing=false;hiLine(-1);updPlay()}
+function togglePlay(){LS.playing?stopLesson():playLesson(0)}
+async function playLine(i){
+  const les=LS.cur;if(!TTS)return;stopSpeech();LS.playing=false;updPlay();const t=TOKEN;hiLine(i);
+  const vs=pickVoices(),g=les.sps[les.lines[i].s].g==='f'?vs.f:vs.m;
+  await sayV(les.lines[i].de,LS.speed*.9,g.v,g.p,LS.vol);if(t===TOKEN)hiLine(-1);
+}
+function applyTog(){
+  const tr=$('#tr');tr.hidden=!LS.showT;tr.classList.toggle('noar',!LS.showA);
+  $('#tgT').classList.toggle('on',LS.showT);$('#tgA').classList.toggle('on',LS.showA);
+}
+function toggleT(){LS.showT=!LS.showT;if(!LS.showT)LS.showA=false;applyTog()}
+function toggleA(){LS.showA=!LS.showA;if(LS.showA)LS.showT=true;applyTog()}
+function lessonView(id){
+  const les=LESSONS[id];if(!les)return setHash('listen');
+  LS=Object.assign(LS,{showT:false,showA:false,playing:false,ans:{},opts:{},done:false,cur:les});
+  const quiz=les.quiz.map((q,qi)=>{
+    const o=shuffle([q.c].concat(q.w));LS.opts[qi]=o;
+    const qt=q.cloze?esc(q.q).replace('____','<span class="blank">____</span>'):esc(q.q);
+    return `<div class="qq" id="qq${qi}"><div class="qt2">${qi+1}. ${qt}</div><div class="opts">${o.map((x,oi)=>`<button class="opt" data-qo="${qi}:${oi}">${esc(x)}</button>`).join('')}</div></div>`;
+  }).join('');
+  app.innerHTML=topbar(esc(les.ta),les.t,'listen')+`
+  <div class="scene"><span>${les.em}</span><b>${esc(les.ta)}</b><small class="de">${esc(les.t)}</small></div>
+  <div class="ctl"><button class="btn block" id="lplay" data-act="lplay">▶ تشغيل الحوار</button>
+  <div class="ctl2"><label>السرعة <select id="lspeed"><option value=".6">0.6x</option><option value=".8">0.8x</option><option value="1" selected>1x</option></select></label>
+  <label>الصوت <input id="lvol" type="range" min="0" max="1" step=".1" value="1" aria-label="مستوى الصوت"></label>
+  <button class="spk" data-act="darkmode" aria-label="الوضع الغامق">🌙</button></div>
+  <div class="row"><button class="tg" id="tgT" data-act="tgT">📝 النص</button><button class="tg" id="tgA" data-act="tgA">🌐 الترجمة</button></div></div>
+  <div id="tr" class="noar" hidden>${les.lines.map((l,i)=>`<div class="ln" id="ln-${i}"><span class="sp ${les.sps[l.s].g}">${esc(les.sps[l.s].n)}</span><div class="tx">${esc(l.de)}</div><button class="spk" data-lline="${i}" aria-label="اسمع الجملة">🔊</button><div class="ar-t">${esc(l.ar)}</div></div>`).join('')}</div>
+  <div id="quiz"><div class="grp">اختبار الفهم</div>${quiz}<div class="row"><button class="btn ghost" data-act="qskip">تخطي الاختبار</button><button class="btn" data-act="qsub">تأكيد الإجابات</button></div><div id="qres"></div></div>`;
+  $('#lspeed').addEventListener('change',e=>{LS.speed=parseFloat(e.target.value)});
+  $('#lvol').addEventListener('input',e=>{LS.vol=parseFloat(e.target.value)});
+  LS.speed=1;LS.vol=1;
+}
+function pickQ(s){
+  if(LS.done)return;const p=s.split(':'),qi=parseInt(p[0],10),oi=parseInt(p[1],10);
+  LS.ans[qi]=oi;
+  document.querySelectorAll('#qq'+qi+' .opt').forEach((b,k)=>b.classList.toggle('sel',k===oi));
+}
+function quizSubmit(){
+  const les=LS.cur;if(LS.done)return;
+  if(Object.keys(LS.ans).length<les.quiz.length){$('#qres').innerHTML='<div class="fb hint">جاوب على كل الأسئلة الأول.</div>';return}
+  LS.done=true;let sc=0;
+  les.quiz.forEach((q,qi)=>{
+    const opts=LS.opts[qi];
+    document.querySelectorAll('#qq'+qi+' .opt').forEach((b,k)=>{
+      b.disabled=true;
+      if(opts[k]===q.c)b.classList.add('right');
+      else if(k===LS.ans[qi])b.classList.add('wrong');
+    });
+    if(opts[LS.ans[qi]]===q.c)sc++;
+  });
+  $('#qres').innerHTML=`<div class="fb ${sc>=4?'ok':'no'}">النتيجة: ${sc} / ${les.quiz.length}</div>`;
+  const s=store.get('lscore',{});s[les.id]=Math.max(s[les.id]||0,sc);store.set('lscore',s);
+}
+function quizSkip(){$('#quiz').innerHTML='<p class="legend">تم تخطي الاختبار.</p>'}
+
 /* ---- التنقل السفلي والتوجيه ---- */
 const NAV=[['home','🏠','الرئيسية'],['dict','📖','القاموس'],['stats','📊','الإحصاءات'],['me','👤','ملفي']];
 function renderNav(active,hide){
@@ -598,7 +1286,7 @@ function route(){
   stopSpeech();
   const h=location.hash.slice(1)||'home',i=h.indexOf('-'),v=i>0?h.slice(0,i):h,id=i>0?h.slice(i+1):'';
   const tab={dict:'dict',stats:'stats',me:'me'}[v]||'home';
-  const hide=['exam','examfav','examdaily','listen','read'].includes(v);
+  const hide=['exam','examfav','examdaily','dictate','read','lesson'].includes(v);
   renderNav(tab,hide);
   if(v==='vocab')listGrid('list','المفردات','Vokabeln','home');
   else if(v==='list')listView(id);
@@ -614,7 +1302,9 @@ function route(){
   else if(v==='dict')dictView();
   else if(v==='stats')statsView();
   else if(v==='me')meView();
-  else if(v==='listen')listenStart();
+  else if(v==='listen')listenHome();
+  else if(v==='dictate')listenStart();
+  else if(v==='lesson')lessonView(id);
   else if(v==='read')readStart();
   else home();
   if(v!=='review')window.scrollTo(0,0);
@@ -622,13 +1312,16 @@ function route(){
 window.addEventListener('hashchange',route);
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'){$('#sheet').hidden=true;stopSpeech()}});
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-go],[data-say],[data-word],[data-act],[data-key],[data-fav],[data-settheme],[data-opt]');if(!t||!t.closest('#app,#nav,#sheet'))return;
+  const t=e.target.closest('[data-go],[data-say],[data-word],[data-act],[data-key],[data-fav],[data-th],[data-opt],[data-lline],[data-qo],[data-tile]');if(!t)return;
   if(t.dataset.go){setHash(t.dataset.go);return}
   if(t.dataset.say){speak(t.dataset.say,parseFloat(t.dataset.rate)||.9);return}
   if(t.dataset.word){speakWord(t.dataset.word);return}
   if(t.dataset.opt!==undefined){readPick(parseInt(t.dataset.opt,10));return}
+  if(t.dataset.lline!==undefined){playLine(parseInt(t.dataset.lline,10));return}
+  if(t.dataset.qo){pickQ(t.dataset.qo);return}
+  if(t.dataset.tile!==undefined){tileClick(t.dataset.tile);return}
   if(t.dataset.fav){const f=favs(),k=t.dataset.fav;if(f[k])delete f[k];else f[k]=1;store.set('favs',f);t.textContent=f[k]?'★':'☆';t.classList.toggle('on',!!f[k]);return}
-  if(t.dataset.settheme){store.set('theme',t.dataset.settheme);applyTheme();meView();return}
+  if(t.dataset.th){store.set('theme',t.dataset.th);applyTheme();meView();return}
   if(t.dataset.key){const i=$('#inp');if(!i||i.disabled)return;const s=i.selectionStart,en=i.selectionEnd;i.value=i.value.slice(0,s)+t.dataset.key+i.value.slice(en);i.focus();i.setSelectionRange(s+1,s+1);return}
   const a=t.dataset.act;
   if(a==='settings')settings();
@@ -636,6 +1329,12 @@ document.addEventListener('click',e=>{
   else if(a==='redo')examView(E.id,E.wrong.map(w=>{const c=Object.assign({},w);delete c.you;return c}));
   else if(a==='listen-again')listenStart();
   else if(a==='read-again')readStart();
+  else if(a==='lplay')togglePlay();
+  else if(a==='tgT')toggleT();
+  else if(a==='tgA')toggleA();
+  else if(a==='qsub')quizSubmit();
+  else if(a==='qskip')quizSkip();
+  else if(a==='darkmode'){store.set('theme',store.get('theme','light')==='dark'?'light':'dark');applyTheme()}
   else if(a==='reset'){if(confirm('تمسح النتايج والمفضلة؟')){['prog','known','favs'].forEach(k=>store.set(k,k==='prog'||k==='known'||k==='favs'?{}:null));meView()}}
 });
 applyTheme();
@@ -643,16 +1342,7 @@ route();
 
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){
-  var had=!!navigator.serviceWorker.controller,done=false;
-  navigator.serviceWorker.addEventListener('controllerchange',function(){
-    if(!had){had=true;return}
-    if(done)return;done=true;
-    if(/^#(exam|listen|read)/.test(location.hash))window.addEventListener('hashchange',function(){location.reload()},{once:true});
-    else location.reload();
-  });
-  navigator.serviceWorker.register('./sw.js').catch(function(){});
-})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})})}
 </script>
 </body>
 </html>
