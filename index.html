@@ -306,7 +306,7 @@ function say(text,rate){
     speechSynthesis.speak(u);
   });
 }
-function stopSpeech(){TOKEN++;if(TTS)speechSynthesis.cancel()}
+function stopSpeech(){TOKEN++;if(TTS)speechSynthesis.cancel();try{if(CUR_AUDIO){CUR_AUDIO.pause();CUR_AUDIO=null}}catch(e){}}
 async function speak(text,rate){if(!TTS){alert('المتصفح مش بيدعم النطق');return}stopSpeech();const t=TOKEN;await sleep(60);if(t!==TOKEN)return;await say(text,rate)}
 function syllables(w){
   const bare=part(w).w;
@@ -1177,7 +1177,7 @@ function listenHome(){
   COURSES.forEach(c=>{
     h+=`<div class="grp">${c.em} ${esc(c.ar)} <span class="de" style="color:var(--muted);font-weight:500;font-size:.85rem">· ${esc(c.de)}</span></div><div class="grid">`+c.lessons.map(l=>{
       const s=sc[l.id];
-      return `<button class="lc" data-go="lesson-${l.id}"><b>${l.em} ${esc(l.ta)}</b><span class="g">${esc(l.t)}</span><span class="meta"><span>${l.lines.length} جمل</span>${s!=null?`<span class="pill ok">${s}/${l.quiz.length}</span>`:''}</span></button>`;
+      return `<button class="lc" data-go="lesson-${l.id}"><b>${l.em} ${esc(l.ta)}</b><span class="g">${esc(l.t)}</span><span class="meta"><span>${l.lines.length} جمل${recCount(l)?' · 🎙️'+recCount(l):''}</span>${s!=null?`<span class="pill ok">${s}/${l.quiz.length}</span>`:''}</span></button>`;
     }).join('')+'</div>';
   });
   app.innerHTML=h+'<p class="legend">الحوارات من تأليفي، والصوت بيتولّد من جهازك: صوت لكل شخص (راجل وست) لو جهازك فيه صوتين ألمانيين.</p>';
@@ -1185,8 +1185,9 @@ function listenHome(){
 function pickVoices(){
   const isM=v=>/conrad|killian|stefan|markus|martin|yannick|jonas|hans|male|männlich/i.test(v.name||'');
   const isF=v=>/katja|amala|anna|petra|marlene|vicki|helena|hedda|sabine|ingrid|seraphina|leni|louisa|elke|female/i.test(v.name||'');
-  const male=VOICES.find(isM)||VOICE||VOICES[0]||null;
-  const fem=VOICES.find(isF)||VOICES.find(v=>v!==male)||null;
+  const sm=store.get('vm',null),sf=store.get('vf',null);
+  const male=VOICES.find(v=>v.name===sm)||VOICES.find(isM)||VOICE||VOICES[0]||null;
+  const fem=VOICES.find(v=>v.name===sf)||VOICES.find(isF)||VOICES.find(v=>v!==male)||null;
   const same=!fem||fem===male;
   return {m:{v:male,p:same?.85:.95},f:{v:fem||male,p:same?1.3:1.05}};
 }
@@ -1206,14 +1207,14 @@ function hiLine(i){
 }
 function updPlay(){const b=$('#lplay');if(b)b.textContent=LS.playing?'⏹ إيقاف':'▶ تشغيل الحوار'}
 async function playLesson(from){
-  const les=LS.cur;if(!TTS){alert('المتصفح مش بيدعم النطق');return}
+  const les=LS.cur;if(!TTS&&!recCount(les)){alert('المتصفح مش بيدعم النطق');return}
   stopSpeech();const t=TOKEN;LS.playing=true;updPlay();
   const vs=pickVoices();
   for(let i=from||0;i<les.lines.length;i++){
     if(t!==TOKEN)return;
     hiLine(i);
     const g=les.sps[les.lines[i].s].g==='f'?vs.f:vs.m;
-    await sayV(les.lines[i].de,LS.speed*.9,g.v,g.p,LS.vol);
+    await playLineAudio(les,i,g);
     if(t!==TOKEN)return;await sleep(450/LS.speed);
   }
   if(t===TOKEN){LS.playing=false;hiLine(-1);updPlay()}
@@ -1221,9 +1222,9 @@ async function playLesson(from){
 function stopLesson(){stopSpeech();LS.playing=false;hiLine(-1);updPlay()}
 function togglePlay(){LS.playing?stopLesson():playLesson(0)}
 async function playLine(i){
-  const les=LS.cur;if(!TTS)return;stopSpeech();LS.playing=false;updPlay();const t=TOKEN;hiLine(i);
+  const les=LS.cur;if(!TTS&&!recCount(les))return;stopSpeech();LS.playing=false;updPlay();const t=TOKEN;hiLine(i);
   const vs=pickVoices(),g=les.sps[les.lines[i].s].g==='f'?vs.f:vs.m;
-  await sayV(les.lines[i].de,LS.speed*.9,g.v,g.p,LS.vol);if(t===TOKEN)hiLine(-1);
+  await playLineAudio(les,i,g);if(t===TOKEN)hiLine(-1);
 }
 function applyTog(){
   const tr=$('#tr');tr.hidden=!LS.showT;tr.classList.toggle('noar',!LS.showA);
@@ -1245,7 +1246,8 @@ function lessonView(id){
   <div class="ctl2"><label>السرعة <select id="lspeed"><option value=".6">0.6x</option><option value=".8">0.8x</option><option value="1" selected>1x</option></select></label>
   <label>الصوت <input id="lvol" type="range" min="0" max="1" step=".1" value="1" aria-label="مستوى الصوت"></label>
   <button class="spk" data-act="darkmode" aria-label="الوضع الغامق">🌙</button></div>
-  <div class="row"><button class="tg" id="tgT" data-act="tgT">📝 النص</button><button class="tg" id="tgA" data-act="tgA">🌐 الترجمة</button></div></div>
+  <div class="row"><button class="tg" id="tgT" data-act="tgT">📝 النص</button><button class="tg" id="tgA" data-act="tgA">🌐 الترجمة</button></div>
+  <div class="row"><button class="btn ghost" data-act="voices">🎚️ الأصوات</button><button class="btn ghost" data-go="studio-${les.id}">🎙️ سجّل بصوت حقيقي (${recCount(les)}/${les.lines.length})</button></div></div>
   <div id="tr" class="noar" hidden>${les.lines.map((l,i)=>`<div class="ln" id="ln-${i}"><span class="sp ${les.sps[l.s].g}">${esc(les.sps[l.s].n)}</span><div class="tx">${esc(l.de)}</div><button class="spk" data-lline="${i}" aria-label="اسمع الجملة">🔊</button><div class="ar-t">${esc(l.ar)}</div></div>`).join('')}</div>
   <div id="quiz"><div class="grp">اختبار الفهم</div>${quiz}<div class="row"><button class="btn ghost" data-act="qskip">تخطي الاختبار</button><button class="btn" data-act="qsub">تأكيد الإجابات</button></div><div id="qres"></div></div>`;
   $('#lspeed').addEventListener('change',e=>{LS.speed=parseFloat(e.target.value)});
@@ -1275,6 +1277,126 @@ function quizSubmit(){
 }
 function quizSkip(){$('#quiz').innerHTML='<p class="legend">تم تخطي الاختبار.</p>'}
 
+/* ===== تسجيلات حقيقية (IndexedDB) + استوديو التسجيل + أصوات لكل شخص ===== */
+const FILEAUD=[];
+let RECSET=new Set(FILEAUD),CUR_AUDIO=null;
+function dbOpen(){
+  if(typeof indexedDB==='undefined')return Promise.reject(new Error('no idb'));
+  if(!dbOpen.p)dbOpen.p=new Promise((res,rej)=>{const r=indexedDB.open('deA1',1);r.onupgradeneeded=()=>r.result.createObjectStore('rec');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+  return dbOpen.p;
+}
+function recPut(k,b){return dbOpen().then(d=>new Promise((res,rej)=>{const t=d.transaction('rec','readwrite');t.objectStore('rec').put(b,k);t.oncomplete=()=>{RECSET.add(k);res()};t.onerror=()=>rej(t.error)}))}
+function recGet(k){return dbOpen().then(d=>new Promise((res,rej)=>{const r=d.transaction('rec').objectStore('rec').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+function recDel(k){return dbOpen().then(d=>new Promise((res,rej)=>{const t=d.transaction('rec','readwrite');t.objectStore('rec').delete(k);t.oncomplete=()=>{RECSET.delete(k);res()};t.onerror=()=>rej(t.error)}))}
+function recKeys(){return dbOpen().then(d=>new Promise((res,rej)=>{const r=d.transaction('rec').objectStore('rec').getAllKeys();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+recKeys().then(ks=>ks.forEach(k=>RECSET.add(k))).catch(()=>{});
+const recKey=(les,i)=>les.id+':'+i;
+const recCount=les=>les.lines.filter((l,i)=>RECSET.has(recKey(les,i))).length;
+function playUrl(url,vol,rate){
+  return new Promise(res=>{
+    const a=new Audio(url);CUR_AUDIO=a;a.volume=vol==null?1:vol;a.playbackRate=Math.min(rate||1,1);
+    const fin=()=>{if(CUR_AUDIO===a)CUR_AUDIO=null;res()};
+    a.onended=fin;a.onerror=fin;a.play().catch(fin);
+  });
+}
+async function playRec(les,i,vol,rate){
+  const k=recKey(les,i);
+  if(FILEAUD.includes(k)){await playUrl('audio/'+les.id+'-'+i+'.mp3',vol,rate);return true}
+  const b=await recGet(k);
+  if(!b)return false;
+  const u=URL.createObjectURL(b);await playUrl(u,vol,rate);URL.revokeObjectURL(u);return true;
+}
+async function playLineAudio(les,i,g){
+  if(RECSET.has(recKey(les,i))){try{if(await playRec(les,i,LS.vol,LS.speed))return}catch(e){}}
+  return sayV(les.lines[i].de,LS.speed*.9,g.v,g.p,LS.vol);
+}
+/* ---- استوديو التسجيل ---- */
+let ST=null;
+function bestMime(){
+  if(typeof MediaRecorder==='undefined')return '';
+  return ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+}
+function studioView(id){
+  const les=LESSONS[id];if(!les)return setHash('listen');
+  ST={les,i:0,blob:null,rec:null,stream:null,chunks:[]};studioLine();
+}
+function studioLine(){
+  const les=ST.les,ln=les.lines[ST.i],sp=les.sps[ln.s],has=RECSET.has(recKey(les,ST.i));
+  ST.blob=null;
+  app.innerHTML=`<div class="xh"><button class="ib" data-go="lesson-${les.id}" aria-label="رجوع">→</button><div class="xp"><div class="bar" style="margin:0"><i style="width:${ST.i/les.lines.length*100}%"></i></div><small>سطر ${ST.i+1} من ${les.lines.length} · ${esc(les.ta)}</small></div></div>
+  <div class="q xq"><div class="how">المتكلم: <b>${esc(sp.n)}</b> (${sp.g==='f'?'صوت ست':'صوت راجل'})</div>
+  <div class="de" style="font-size:1.4rem;margin:10px 0 4px;text-align:left;font-weight:600">${esc(ln.de)}</div><div class="legend" style="margin:0 0 12px">${esc(ln.ar)}</div>
+  <div class="row"><button class="btn" id="rrec" type="button">⏺ ابدأ التسجيل</button><button class="btn ghost" id="rplay" type="button" ${has?'':'disabled'}>▶ اسمع ${has?'المحفوظ':''}</button></div>
+  <label class="btn ghost block" style="text-align:center;margin-top:8px;display:block">📎 أو اختار ملف صوت جاهز<input id="rfile" type="file" accept="audio/*" hidden></label>
+  <div id="rmsg" class="legend">${has?'✅ فيه تسجيل محفوظ للسطر ده. تقدر تسجّله تاني.':'اضغط تسجيل، وانطق الجملة بصوت واضح، وبعدين إيقاف.'}</div>
+  <div class="row"><button class="btn ghost" id="rprev" type="button" ${ST.i===0?'disabled':''}>السابق</button><button class="btn" id="rsave" type="button" disabled>${ST.i===les.lines.length-1?'حفظ وإنهاء':'حفظ والتالي'}</button></div>
+  ${has?'<button class="btn ghost block" id="rskip" type="button" style="margin-top:8px">تخطي (سيب القديم)</button>':''}</div>`;
+  $('#rrec').addEventListener('click',studioToggle);
+  $('#rplay').addEventListener('click',studioPlay);
+  $('#rsave').addEventListener('click',studioSave);
+  $('#rprev').addEventListener('click',()=>{if(ST.i>0){studioStop(true);ST.i--;studioLine()}});
+  const sk=$('#rskip');if(sk)sk.addEventListener('click',studioNext);
+  $('#rfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f){ST.blob=f;$('#rsave').disabled=false;$('#rplay').disabled=false;$('#rmsg').textContent='تم اختيار الملف: '+f.name}});
+}
+async function studioToggle(){
+  const msg=$('#rmsg'),btn=$('#rrec');
+  if(ST.rec&&ST.rec.state==='recording'){ST.rec.stop();return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){msg.textContent='المتصفح ده مش بيدعم التسجيل. جرّب Chrome، أو اختار ملف صوت جاهز.';return}
+  try{
+    stopSpeech();
+    ST.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  }catch(e){msg.textContent='مقدرتش أفتح الميكروفون. اسمح للموقع باستخدامه (أيقونة القفل في شريط العنوان). لو الصفحة جوه Claude، افتحها من نسخة GitHub.';return}
+  const mime=bestMime();ST.chunks=[];
+  ST.rec=mime?new MediaRecorder(ST.stream,{mimeType:mime}):new MediaRecorder(ST.stream);
+  ST.rec.ondataavailable=e=>{if(e.data&&e.data.size)ST.chunks.push(e.data)};
+  ST.rec.onstop=()=>{
+    ST.stream.getTracks().forEach(t=>t.stop());
+    ST.blob=new Blob(ST.chunks,{type:ST.rec.mimeType||mime||'audio/webm'});
+    btn.textContent='⏺ سجّل تاني';$('#rsave').disabled=false;$('#rplay').disabled=false;$('#rplay').textContent='▶ اسمع التسجيل';
+    msg.textContent='تم التسجيل. اسمعه، ولو عاجبك دوس حفظ.';
+  };
+  ST.rec.start();btn.textContent='⏹ إيقاف التسجيل';msg.textContent='🔴 بيسجّل…';
+}
+function studioStop(){if(ST.rec&&ST.rec.state==='recording'){ST.rec.onstop=()=>{ST.stream&&ST.stream.getTracks().forEach(t=>t.stop())};ST.rec.stop()}}
+async function studioPlay(){
+  stopSpeech();
+  if(ST.blob){const u=URL.createObjectURL(ST.blob);await playUrl(u,1,1);URL.revokeObjectURL(u)}
+  else await playRec(ST.les,ST.i,1,1);
+}
+async function studioSave(){
+  if(!ST.blob)return;
+  try{await recPut(recKey(ST.les,ST.i),ST.blob)}catch(e){$('#rmsg').textContent='مقدرتش أحفظ التسجيل على الجهاز (التخزين مش متاح).';return}
+  studioNext();
+}
+function studioNext(){
+  studioStop();
+  if(ST.i>=ST.les.lines.length-1){
+    app.innerHTML=`<div class="hero"><h2>خلصت! 🎉</h2><p>اتسجّل ${recCount(ST.les)} من ${ST.les.lines.length} سطر في "${esc(ST.les.ta)}".</p></div><div class="q" style="margin-top:12px"><div class="row"><button class="btn" data-go="lesson-${ST.les.id}">افتح الدرس واسمعه</button><button class="btn ghost" data-go="listen">قايمة الاستماع</button></div><p class="legend">التسجيلات محفوظة على الجهاز ده بس.</p></div>`;
+    return;
+  }
+  ST.i++;studioLine();
+}
+/* ---- اختيار صوت لكل شخص ---- */
+function voicesSheet(){
+  loadVoices();
+  const opt=(sel)=>VOICES.map((v,i)=>`<option value="${i}" ${v.name===sel?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+  const vs=pickVoices();
+  const mSel=vs.m.v&&vs.m.v.name,fSel=vs.f.v&&vs.f.v.name;
+  $('#sheetbox').innerHTML=`<h3>أصوات الحوار</h3>
+  ${VOICES.length?`<label for="vm">صوت الراجل</label><select id="vm">${opt(mSel)}</select><label for="vf">صوت الست</label><select id="vf">${opt(fSel)}</select>
+  <div class="row"><button class="btn ghost" id="tm" type="button">🔊 جرّب الراجل</button><button class="btn ghost" id="tf" type="button">🔊 جرّب الست</button></div>`:'<div class="warn">مفيش أصوات ألماني على جهازك.</div>'}
+  ${VOICES.length<2?'<div class="warn">جهازك فيه صوت ألماني واحد بس، فالتفريق بين الراجل والست بيتم بتغيير طبقة الصوت. لأصوات أكتر على أندرويد: الإعدادات ← الإدارة العامة ← اللغة ← تحويل النص إلى كلام ← محرك Google ← الإعدادات ← تثبيت بيانات الصوت ← الألمانية، ونزّل الأصوات الإضافية. وعلى آيفون: الإعدادات ← إمكانية الوصول ← المحتوى المنطوق ← الأصوات ← Deutsch.</div>':''}
+  <div class="warn">الأصوات دي تركيب من الجهاز. للصوت الحقيقي استخدم زرار 🎙️ تسجيل الحوار في الدرس.</div>
+  <button class="btn block" id="vc" type="button" style="margin-top:8px">تمام</button>`;
+  $('#sheet').hidden=false;
+  const vm=$('#vm'),vf=$('#vf');
+  if(vm)vm.addEventListener('change',()=>store.set('vm',VOICES[vm.value].name));
+  if(vf)vf.addEventListener('change',()=>store.set('vf',VOICES[vf.value].name));
+  const tst=async(g)=>{stopSpeech();const v=pickVoices()[g];await sayV(g==='m'?'Guten Tag, ich bin Ben. Wie geht es dir?':'Hallo, ich bin Sara. Mir geht es gut, danke!',.85,v.v,v.p,1)};
+  const tm=$('#tm'),tf=$('#tf');if(tm)tm.addEventListener('click',()=>tst('m'));if(tf)tf.addEventListener('click',()=>tst('f'));
+  $('#vc').addEventListener('click',()=>{$('#sheet').hidden=true;stopSpeech()});
+}
+
 /* ---- التنقل السفلي والتوجيه ---- */
 const NAV=[['home','🏠','الرئيسية'],['dict','📖','القاموس'],['stats','📊','الإحصاءات'],['me','👤','ملفي']];
 function renderNav(active,hide){
@@ -1286,7 +1408,7 @@ function route(){
   stopSpeech();
   const h=location.hash.slice(1)||'home',i=h.indexOf('-'),v=i>0?h.slice(0,i):h,id=i>0?h.slice(i+1):'';
   const tab={dict:'dict',stats:'stats',me:'me'}[v]||'home';
-  const hide=['exam','examfav','examdaily','dictate','read','lesson'].includes(v);
+  const hide=['exam','examfav','examdaily','dictate','read','lesson','studio'].includes(v);
   renderNav(tab,hide);
   if(v==='vocab')listGrid('list','المفردات','Vokabeln','home');
   else if(v==='list')listView(id);
@@ -1305,6 +1427,7 @@ function route(){
   else if(v==='listen')listenHome();
   else if(v==='dictate')listenStart();
   else if(v==='lesson')lessonView(id);
+  else if(v==='studio')studioView(id);
   else if(v==='read')readStart();
   else home();
   if(v!=='review')window.scrollTo(0,0);
@@ -1329,6 +1452,7 @@ document.addEventListener('click',e=>{
   else if(a==='redo')examView(E.id,E.wrong.map(w=>{const c=Object.assign({},w);delete c.you;return c}));
   else if(a==='listen-again')listenStart();
   else if(a==='read-again')readStart();
+  else if(a==='voices')voicesSheet();
   else if(a==='lplay')togglePlay();
   else if(a==='tgT')toggleT();
   else if(a==='tgA')toggleA();

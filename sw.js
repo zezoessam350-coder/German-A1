@@ -1,5 +1,5 @@
 /* يخزّن الموقع على الجهاز عشان يشتغل من غير إنترنت. لو غيّرت index.html، غيّر رقم النسخة هنا. */
-const VERSION='v6';
+const VERSION='v7';
 const CACHE='de-a1-'+VERSION;
 const FONTS='de-a1-fonts';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'];
